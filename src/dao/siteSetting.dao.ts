@@ -11,7 +11,7 @@ import SiteSetting from '../models/SiteSetting.model';
 export const getSingleton = async () => {
   let doc = await SiteSetting.findOne().lean();
   if (!doc) {
-    doc = (await SiteSetting.create({ siteName: 'VehicleMarket' })).toObject();
+    doc = (await SiteSetting.create({ siteName: 'Veloz Auto' })).toObject();
   }
   return doc;
 };
@@ -19,7 +19,7 @@ export const getSingleton = async () => {
 export const updateSingleton = async (data: Record<string, any>) => {
   const existing = await SiteSetting.findOne();
   if (!existing) {
-    return (await SiteSetting.create({ siteName: 'VehicleMarket', ...data })).toObject();
+    return (await SiteSetting.create({ siteName: 'Veloz Auto', ...data })).toObject();
   }
   return SiteSetting.findByIdAndUpdate(existing._id, { $set: data }, { new: true, runValidators: true }).lean();
 };

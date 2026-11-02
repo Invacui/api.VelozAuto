@@ -6,7 +6,7 @@
  * @author VehicleMarket Backend
  */
 
-export const RESEND_SENDER_EMAIL = 'VehicleMarket <noreply@vehiclemarket.example>';
+export const RESEND_SENDER_EMAIL = 'Veloz Auto <noreply@velozauto.in>';
 
 export const TEMPLATE_NAME = {
   WELCOME: 'WELCOME',

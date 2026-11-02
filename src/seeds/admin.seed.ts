@@ -13,19 +13,25 @@ import logger from '../logger/index';
 
 const ACCOUNTS = [
   { name: 'Platform Admin', email: 'admin@velozauto.in', phone: '9000000001', password: 'Admin@123', role: 'ADMIN' as const },
-  { name: 'Support Employee', email: 'employee@vehiclemarket.in', phone: '9000000002', password: 'Employee@123', role: 'EMPLOYEE' as const },
-  { name: 'Demo User', email: 'user@vehiclemarket.in', phone: '9000000003', password: 'User@12345', role: 'USER' as const },
+  { name: 'Support Employee', email: 'employee@velozauto.in', phone: '9000000002', password: 'Employee@123', role: 'EMPLOYEE' as const },
+  { name: 'Demo User', email: 'user@velozauto.in', phone: '9000000003', password: 'User@12345', role: 'USER' as const },
 ];
 
 export const runAdminSeed = async (): Promise<void> => {
   const { adminEmail } = envConfig.getAdminConfig();
 
-  // Migrate the legacy admin email to the Veloz Auto domain.
-  const legacyAdmin = await User.findOne({ email: 'admin@vehiclemarket.in' });
-  if (legacyAdmin && !(await User.findOne({ email: 'admin@velozauto.in' }))) {
-    legacyAdmin.email = 'admin@velozauto.in';
-    await legacyAdmin.save();
-    logger.info('Migrated admin email: admin@vehiclemarket.in -> admin@velozauto.in');
+  // Migrate legacy demo accounts to the Veloz Auto domain.
+  for (const [from, to] of [
+    ['admin@vehiclemarket.in', 'admin@velozauto.in'],
+    ['employee@vehiclemarket.in', 'employee@velozauto.in'],
+    ['user@vehiclemarket.in', 'user@velozauto.in'],
+  ]) {
+    const legacy = await User.findOne({ email: from });
+    if (legacy && !(await User.findOne({ email: to }))) {
+      legacy.email = to;
+      await legacy.save();
+      logger.info(`Migrated user email: ${from} -> ${to}`);
+    }
   }
 
   for (const acct of ACCOUNTS) {

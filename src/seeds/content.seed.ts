@@ -18,6 +18,9 @@ import logger from '../logger/index';
 const slugify = (v: string) => v.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pic = (seed: string) => `https://picsum.photos/seed/${seed}/1600/700`;
 
+/** Public support inbox — configured via env, never hardcoded to a mock address. */
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL || 'hello@velozauto.in';
+
 const TERMS_CONTENT = `## 1. Acceptance of terms
 
 By accessing or using Veloz Auto you agree to these terms. If you do not agree, please do not use the platform.
@@ -114,7 +117,7 @@ const TESTIMONIALS = [
 const FAQ_TREE: { title: string; description: string; sortOrder: number; articles: { question: string; answer: string }[] }[] = [
   {
     title: 'Buying a Vehicle',
-    description: 'Everything about purchasing from VehicleMarket',
+    description: 'Everything about purchasing from Veloz Auto',
     sortOrder: 1,
     articles: [
       { question: 'Are all vehicles inspected?', answer: 'Every listed vehicle passes a multi-point inspection covering engine, body, electricals, tyres and documents before it goes live. Inspected vehicles carry a badge and score.' },
@@ -154,12 +157,12 @@ const FAQ_TREE: { title: string; description: string; sortOrder: number; article
 ];
 
 const SEO_PAGES = [
-  { path: '/', title: 'VehicleMarket — Buy & Sell Used Vehicles in India', description: 'Buy inspected used cars, bikes, commercial vehicles and caravans. Sell your vehicle in 24 hours with free doorstep inspection.', keywords: ['used cars india', 'buy used car', 'sell car', 'used commercial vehicles', 'second hand bikes'] },
-  { path: '/vehicles', title: 'Used Vehicles for Sale in India | VehicleMarket', description: 'Browse thousands of inspected used cars, two-wheelers, commercial vehicles and caravans across India with transparent pricing.', keywords: ['used vehicles for sale', 'second hand cars', 'used trucks', 'used bikes'] },
-  { path: '/sell', title: 'Sell Your Vehicle Online in India | VehicleMarket', description: 'Get an instant offer for your used car, bike or commercial vehicle. Free inspection and same-day payment.', keywords: ['sell my car', 'sell used car india', 'vehicle valuation'] },
-  { path: '/about', title: 'About VehicleMarket', description: 'India\'s trusted marketplace for pre-owned vehicles — inspected, priced fairly and paperwork handled.' },
-  { path: '/contact', title: 'Contact VehicleMarket', description: 'Reach our team for buying, selling, finance and support queries.' },
-  { path: '/faq', title: 'Frequently Asked Questions | VehicleMarket', description: 'Answers to common questions about buying, selling, documentation and payments.' },
+  { path: '/', title: 'Veloz Auto — Buy & Sell Used Vehicles in India', description: 'Buy inspected used cars, bikes, commercial vehicles and caravans. Sell your vehicle in 24 hours with free doorstep inspection.', keywords: ['used cars india', 'buy used car', 'sell car', 'used commercial vehicles', 'second hand bikes'] },
+  { path: '/vehicles', title: 'Used Vehicles for Sale in India | Veloz Auto', description: 'Browse thousands of inspected used cars, two-wheelers, commercial vehicles and caravans across India with transparent pricing.', keywords: ['used vehicles for sale', 'second hand cars', 'used trucks', 'used bikes'] },
+  { path: '/sell', title: 'Sell Your Vehicle Online in India | Veloz Auto', description: 'Get an instant offer for your used car, bike or commercial vehicle. Free inspection and same-day payment.', keywords: ['sell my car', 'sell used car india', 'vehicle valuation'] },
+  { path: '/about', title: 'About Veloz Auto', description: 'India\'s trusted marketplace for pre-owned vehicles — inspected, priced fairly and paperwork handled.' },
+  { path: '/contact', title: 'Contact Veloz Auto', description: 'Reach our team for buying, selling, finance and support queries.' },
+  { path: '/faq', title: 'Frequently Asked Questions | Veloz Auto', description: 'Answers to common questions about buying, selling, documentation and payments.' },
 ];
 
 export const runContentSeed = async (): Promise<void> => {
@@ -214,17 +217,17 @@ export const runContentSeed = async (): Promise<void> => {
   const existingSettings = await SiteSetting.findOne();
   if (!existingSettings) {
     await SiteSetting.create({
-      siteName: 'VehicleMarket',
+      siteName: 'Veloz Auto',
       tagline: 'Buy & sell used vehicles across India — inspected, fair & fast.',
-      email: 'care@vehiclemarket.in',
+      email: SUPPORT_EMAIL,
       workingHours: 'Mon–Sat, 9:00 AM – 7:00 PM IST',
       ...SITE_SETTINGS,
       defaultMeta: {
-        title: 'VehicleMarket — Buy & Sell Used Vehicles in India',
+        title: 'Veloz Auto — Buy & Sell Used Vehicles in India',
         description: 'Buy inspected used cars, bikes, commercial vehicles and caravans. Sell your vehicle in 24 hours with free doorstep inspection.',
         image: pic('vm-og-default'),
       },
-      footerText: 'VehicleMarket is a pre-owned vehicle marketplace connecting buyers and sellers across India with inspections, fair pricing and end-to-end documentation support.',
+      footerText: 'Veloz Auto is a pre-owned vehicle marketplace connecting buyers and sellers across India with inspections, fair pricing and end-to-end documentation support.',
       termsContent: TERMS_CONTENT,
       privacyContent: PRIVACY_CONTENT,
       legalUpdatedAt: new Date('2026-10-10T00:00:00.000Z'),
@@ -236,6 +239,26 @@ export const runContentSeed = async (): Promise<void> => {
       $set: { ...SITE_SETTINGS },
       $unset: { twitter: '' },
     };
+    // Migrate legacy seed branding without clobbering genuine admin edits.
+    const legacy = /vehicle\s*market/i;
+    const legacyFields: Record<string, any> = {};
+    if (!existingSettings.siteName || legacy.test(existingSettings.siteName)) {
+      legacyFields.siteName = 'Veloz Auto';
+    }
+    if (!existingSettings.email || legacy.test(existingSettings.email)) {
+      legacyFields.email = SUPPORT_EMAIL;
+    }
+    if (existingSettings.footerText && legacy.test(existingSettings.footerText)) {
+      legacyFields.footerText =
+        'Veloz Auto is a pre-owned vehicle marketplace connecting buyers and sellers across India with inspections, fair pricing and end-to-end documentation support.';
+    }
+    if (existingSettings.defaultMeta?.title && legacy.test(existingSettings.defaultMeta.title)) {
+      legacyFields.defaultMeta = {
+        ...existingSettings.defaultMeta,
+        title: 'Veloz Auto — Buy & Sell Used Vehicles in India',
+      };
+    }
+    settingsUpdate.$set = { ...settingsUpdate.$set, ...legacyFields };
     if (!existingSettings.termsContent) settingsUpdate.$set.termsContent = TERMS_CONTENT;
     if (!existingSettings.privacyContent) settingsUpdate.$set.privacyContent = PRIVACY_CONTENT;
     if (!existingSettings.legalUpdatedAt) {
@@ -248,7 +271,14 @@ export const runContentSeed = async (): Promise<void> => {
   let seoCreated = 0;
   for (const s of SEO_PAGES) {
     const exists = await SeoSetting.findOne({ path: s.path });
-    if (exists) continue;
+    if (exists) {
+      if (/vehicle\s*market/i.test(exists.title || '') || /vehicle\s*market/i.test(exists.description || '')) {
+        exists.title = s.title;
+        exists.description = s.description;
+        await exists.save();
+      }
+      continue;
+    }
     await SeoSetting.create({ ...s, keywords: s.keywords || [] });
     seoCreated += 1;
   }

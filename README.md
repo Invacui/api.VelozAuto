@@ -53,8 +53,8 @@ The environment file used is chosen by `NODE_ENV` from `environment/<NODE_ENV>.e
 | Role | Email | Password |
 | --- | --- | --- |
 | ADMIN | `admin@velozauto.in` | `Admin@123` |
-| EMPLOYEE | `employee@vehiclemarket.in` | `Employee@123` |
-| USER | `user@vehiclemarket.in` | `User@12345` |
+| EMPLOYEE | `employee@velozauto.in` | `Employee@123` |
+| USER | `user@velozauto.in` | `User@12345` |
 
 Seeding also inserts Indian states/UTs, cities, RTO codes, brands per category, popular models,
 features, ~13 sample vehicles across all five categories, banners, testimonials, FAQs and site/SEO settings.

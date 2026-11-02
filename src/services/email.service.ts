@@ -4,7 +4,7 @@
  *              configured; otherwise logs to the console so the app runs
  *              without an email provider in development.
  * @module Services
- * @author VehicleMarket Backend
+ * @author Veloz Auto Backend
  */
 
 import envConfig from '../config/environment';
@@ -20,8 +20,8 @@ const renderTemplate = (template: TemplateName, vars: Record<string, any>): Rend
   switch (template) {
     case TEMPLATE_NAME.WELCOME:
       return {
-        subject: 'Welcome to VehicleMarket',
-        html: `<p>Hi ${vars.username || 'there'},</p><p>Welcome to VehicleMarket — India's marketplace for buying and selling used vehicles. Start exploring or list your own vehicle today.</p>${
+        subject: 'Welcome to Veloz Auto',
+        html: `<p>Hi ${vars.username || 'there'},</p><p>Welcome to Veloz Auto — India's marketplace for buying and selling used vehicles. Start exploring or list your own vehicle today.</p>${
           vars.verifyLink
             ? `<p>Please verify your email address:</p><p><a href="${vars.verifyLink}">${vars.verifyLink}</a></p>`
             : ''
@@ -29,7 +29,7 @@ const renderTemplate = (template: TemplateName, vars: Record<string, any>): Rend
       };
     case TEMPLATE_NAME.PASSWORD_RESET:
       return {
-        subject: 'Reset your VehicleMarket password',
+        subject: 'Reset your Veloz Auto password',
         html: `<p>Hi ${vars.username || 'there'},</p><p>Use the link below to reset your password (valid for 1 hour):</p><p><a href="${vars.resetLink}">${vars.resetLink}</a></p>`,
       };
     case TEMPLATE_NAME.BUY_REQUEST_RECEIVED:
@@ -55,15 +55,15 @@ const renderTemplate = (template: TemplateName, vars: Record<string, any>): Rend
     case TEMPLATE_NAME.SELL_LISTED:
       return {
         subject: `Your vehicle is now listed`,
-        html: `<p>Hi ${vars.username || 'there'},</p><p>Your ${vars.vehicleName} is now live on VehicleMarket.</p>`,
+        html: `<p>Hi ${vars.username || 'there'},</p><p>Your ${vars.vehicleName} is now live on Veloz Auto.</p>`,
       };
     case TEMPLATE_NAME.CONTACT_ACK:
       return {
         subject: 'We received your message',
-        html: `<p>Hi ${vars.name || 'there'},</p><p>Thanks for contacting VehicleMarket. Our team will get back to you soon.</p>`,
+        html: `<p>Hi ${vars.name || 'there'},</p><p>Thanks for contacting Veloz Auto. Our team will get back to you soon.</p>`,
       };
     default:
-      return { subject: 'VehicleMarket', html: '<p>VehicleMarket notification</p>' };
+      return { subject: 'Veloz Auto', html: '<p>Veloz Auto notification</p>' };
   }
 };
 

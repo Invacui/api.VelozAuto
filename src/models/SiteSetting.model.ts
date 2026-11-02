@@ -32,7 +32,7 @@ export interface ISiteSetting {
 
 const SiteSettingSchema = new Schema<ISiteSetting>(
   {
-    siteName: { type: String, required: true, default: 'VehicleMarket', trim: true },
+    siteName: { type: String, required: true, default: 'Veloz Auto', trim: true },
     tagline: { type: String, trim: true, maxlength: 300 },
     phone: { type: String, trim: true },
     email: { type: String, trim: true, lowercase: true },

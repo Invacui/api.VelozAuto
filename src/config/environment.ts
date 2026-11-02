@@ -83,7 +83,7 @@ class EnvironmentConfig {
   public getResendConfig() {
     return {
       apiKey: process.env.RESEND_API_KEY || '',
-      defaultSenderEmail: process.env.RESEND_DEFAULT_SENDER || 'VehicleMarket <noreply@vehiclemarket.example>',
+      defaultSenderEmail: process.env.RESEND_DEFAULT_SENDER || 'Veloz Auto <noreply@velozauto.in>',
     };
   }
 
