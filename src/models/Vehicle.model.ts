@@ -1,8 +1,9 @@
-/**
+﻿/**
  * @file Vehicle.model.ts
  * @description Mongoose model for Vehicle — a used-vehicle listing. Covers
- *              core specs, India registration/legal fields, commercial and
- *              caravan-specific blocks, media, and listing metadata.
+ *              core specs, condition, commercial and caravan-specific blocks,
+ *              media and listing metadata. Registration/legal documents are
+ *              intentionally out of the listing schema for now.
  * @module Models
  * @author VehicleMarket Backend
  */
@@ -12,34 +13,26 @@ import {
   VEHICLE_CATEGORIES,
   USAGE_TYPES,
   COMMERCIAL_SUB_CATEGORIES,
-  BODY_TYPES,
   FUEL_TYPES,
   TRANSMISSIONS,
-  BS_NORMS,
   OWNER_COUNTS,
   VEHICLE_STATUSES,
   IMAGE_TAGS,
-  REGISTRATION_TYPES,
-  RC_TYPES,
-  OWNERSHIP_TRANSFER_STATUS,
-  ROAD_TAX_STATUSES,
-  PERMIT_TYPES,
   ACCIDENT_HISTORY,
   TYRE_CONDITIONS,
   WARRANTY_TYPES,
   AXLE_CONFIGURATIONS,
-  CABIN_TYPES,
   SELLER_TYPES,
 } from '../constants/vehicleEnums';
 import { STATE_VALIDATORS } from '../constants/india';
-import { isValidIndianPhone } from '../shared/helpers/indian.helper';
+
 
 // ---------------- Sub-documents ----------------
 
 export interface VehicleImage {
   _id?: mongoose.Types.ObjectId;
   url: string;
-  s3Key?: string;
+  s3Key?: string | null;
   order: number;
   isPrimary: boolean;
   tag?: string;
@@ -79,7 +72,6 @@ export interface IVehicle {
   category: string;
   usageType: string;
   subCategory?: string;
-  bodyType?: string;
   // Core
   brand: mongoose.Types.ObjectId;
   brandName: string;
@@ -90,22 +82,20 @@ export interface IVehicle {
   // Powertrain
   fuelType: string;
   transmission: string;
-  bsNorm?: string;
   engineCapacityCc?: number;
   powerBhp?: number;
   torqueNm?: number;
   mileageKmpl?: number;
   batteryCapacityKwh?: number;
-  rangeKm?: number;
   // Usage
   kmDriven: number;
   ownerCount: string;
   seats?: number;
-  numberOfKeys?: number;
   // Money
-  price: number;
+  price?: number;
+  priceMax?: number;
+  isRateOnRequest: boolean;
   isPriceNegotiable: boolean;
-  emiStartingFrom?: number;
   // Content
   description?: string;
   features: string[];
@@ -117,26 +107,10 @@ export interface IVehicle {
   isFeatured: boolean;
   slug: string;
   views: number;
-  // Registration & legal (India)
-  registrationNumber?: string;
-  registrationState: string;
-  rtoCode?: string;
-  registrationCity?: string;
-  registrationType?: string;
-  rcAvailable: boolean;
-  rcType?: string;
-  ownershipTransferStatus?: string;
-  roadTax: string;
-  roadTaxValidTill?: Date;
-  permitType?: string;
-  fastagInstalled: boolean;
-  chassisNumber?: string;
-  engineNumber?: string;
   // Condition & history
   accidentHistory: string;
   floodDamage: boolean;
   serviceHistoryAvailable: boolean;
-  lastServiceDate?: Date;
   tyreCondition: string;
   modifications?: string;
   isInspected: boolean;
@@ -150,15 +124,11 @@ export interface IVehicle {
   axleConfiguration?: string;
   numberOfTyres?: number;
   wheelbaseMm?: number;
-  bodyLengthFt?: number;
-  cabinType?: string;
   tankCapacityLitres?: number;
   seatingCapacity?: number;
-  tipperCapacityCubicM?: number;
   hasAc?: boolean;
   hasGpsTelematics?: boolean;
   // Caravan-specific
-  sleepingCapacity?: number;
   hasKitchenette?: boolean;
   hasToilet?: boolean;
   hasGenerator?: boolean;
@@ -190,7 +160,6 @@ const VehicleSchema = new Schema<IVehicle>(
     category: { type: String, required: true, enum: VEHICLE_CATEGORIES, index: true },
     usageType: { type: String, required: true, enum: USAGE_TYPES, index: true },
     subCategory: { type: String, enum: [...COMMERCIAL_SUB_CATEGORIES, null] },
-    bodyType: { type: String, enum: [...BODY_TYPES, null], index: true },
 
     // ---- Core ----
     brand: { type: Schema.Types.ObjectId, ref: 'Brand', required: true, index: true },
@@ -208,13 +177,11 @@ const VehicleSchema = new Schema<IVehicle>(
     // ---- Powertrain ----
     fuelType: { type: String, required: true, enum: FUEL_TYPES, index: true },
     transmission: { type: String, required: true, enum: TRANSMISSIONS, index: true },
-    bsNorm: { type: String, enum: [...BS_NORMS, null] },
     engineCapacityCc: { type: Number, min: 0, max: 20000 },
     powerBhp: { type: Number, min: 0, max: 3000 },
     torqueNm: { type: Number, min: 0, max: 10000 },
     mileageKmpl: { type: Number, min: 0, max: 200 },
     batteryCapacityKwh: { type: Number, min: 0, max: 500 },
-    rangeKm: { type: Number, min: 0, max: 3000 },
 
     // ---- Usage ----
     kmDriven: {
@@ -226,17 +193,12 @@ const VehicleSchema = new Schema<IVehicle>(
     },
     ownerCount: { type: String, required: true, enum: OWNER_COUNTS },
     seats: { type: Number, min: 1, max: 100 },
-    numberOfKeys: { type: Number, min: 0, max: 5 },
 
     // ---- Money ----
-    price: {
-      type: Number,
-      required: true,
-      min: [1000, 'Price must be at least ₹1,000'],
-      index: true,
-    },
+    price: { type: Number, min: [1000, 'Price must be at least ₹1,000'] },
+    priceMax: { type: Number, min: [0, 'Price maximum cannot be negative'] },
+    isRateOnRequest: { type: Boolean, default: false },
     isPriceNegotiable: { type: Boolean, default: true },
-    emiStartingFrom: { type: Number, min: 0 },
 
     // ---- Content ----
     description: { type: String, trim: true, maxlength: 8000 },
@@ -251,32 +213,10 @@ const VehicleSchema = new Schema<IVehicle>(
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     views: { type: Number, default: 0, min: 0 },
 
-    // ---- Registration & legal ----
-    registrationNumber: {
-      type: String,
-      trim: true,
-      uppercase: true,
-      index: true,
-    },
-    registrationState: { type: String, required: true, trim: true, enum: STATE_VALIDATORS, index: true },
-    rtoCode: { type: String, trim: true, uppercase: true, match: [/^[A-Z]{2}[0-9]{1,2}$/, 'Invalid RTO code (e.g. DL01)'] },
-    registrationCity: { type: String, trim: true },
-    registrationType: { type: String, enum: [...REGISTRATION_TYPES, null] },
-    rcAvailable: { type: Boolean, default: true },
-    rcType: { type: String, enum: [...RC_TYPES, null] },
-    ownershipTransferStatus: { type: String, enum: [...OWNERSHIP_TRANSFER_STATUS, null] },
-    roadTax: { type: String, required: true, enum: ROAD_TAX_STATUSES, default: 'LIFETIME' },
-    roadTaxValidTill: { type: Date },
-    permitType: { type: String, enum: [...PERMIT_TYPES, null] },
-    fastagInstalled: { type: Boolean, default: false },
-    chassisNumber: { type: String, trim: true, select: false },
-    engineNumber: { type: String, trim: true, select: false },
-
     // ---- Condition & history ----
     accidentHistory: { type: String, required: true, enum: ACCIDENT_HISTORY, default: 'NONE' },
     floodDamage: { type: Boolean, default: false },
     serviceHistoryAvailable: { type: Boolean, default: false },
-    lastServiceDate: { type: Date },
     tyreCondition: { type: String, required: true, enum: TYRE_CONDITIONS, default: 'GOOD' },
     modifications: { type: String, trim: true, maxlength: 2000 },
     isInspected: { type: Boolean, default: false, index: true },
@@ -291,16 +231,12 @@ const VehicleSchema = new Schema<IVehicle>(
     axleConfiguration: { type: String, enum: [...AXLE_CONFIGURATIONS, null] },
     numberOfTyres: { type: Number, min: 2, max: 40 },
     wheelbaseMm: { type: Number, min: 0, max: 10000 },
-    bodyLengthFt: { type: Number, min: 0, max: 100 },
-    cabinType: { type: String, enum: [...CABIN_TYPES, null] },
     tankCapacityLitres: { type: Number, min: 0, max: 1000 },
     seatingCapacity: { type: Number, min: 1, max: 100 },
-    tipperCapacityCubicM: { type: Number, min: 0, max: 50 },
     hasAc: { type: Boolean, default: false },
     hasGpsTelematics: { type: Boolean, default: false },
 
     // ---- Caravan-specific ----
-    sleepingCapacity: { type: Number, min: 0, max: 20 },
     hasKitchenette: { type: Boolean, default: false },
     hasToilet: { type: Boolean, default: false },
     hasGenerator: { type: Boolean, default: false },
@@ -330,10 +266,7 @@ const VehicleSchema = new Schema<IVehicle>(
     // ---- Tracking ----
     deletedAt: { type: Date, default: null, index: true },
   },
-  {
-    timestamps: true,
-    strict: true,
-  }
+  { timestamps: true, strict: true }
 );
 
 // ---------------- Helpers ----------------
@@ -345,7 +278,7 @@ const slugify = (value: string): string =>
     .replace(/^-|-$/g, '');
 
 // Auto-generate slug from brand/model/variant/year/city when not provided
-VehicleSchema.pre('validate', function (next) {
+VehicleSchema.pre('validate', function (this: mongoose.HydratedDocument<IVehicle>, next) {
   if (this.isNew && !this.slug) {
     const parts = [this.brandName, this.model, this.variant, String(this.manufacturingYear), this.locationCity];
     this.slug = slugify(parts.filter(Boolean).join(' ')).slice(0, 140);
@@ -354,7 +287,7 @@ VehicleSchema.pre('validate', function (next) {
 });
 
 // Enforce exactly one primary image
-VehicleSchema.pre('validate', function (next) {
+VehicleSchema.pre('validate', function (this: mongoose.HydratedDocument<IVehicle>, next) {
   if (this.images && this.images.length > 0) {
     const primaries = this.images.filter((i) => i.isPrimary);
     if (primaries.length === 0) {

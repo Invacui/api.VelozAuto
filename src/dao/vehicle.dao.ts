@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file vehicle.dao.ts
  * @description Data Access Object for Vehicle model. Builds filter/sort/geo
  *              queries for the public listing search and admin tables.
@@ -29,17 +29,17 @@ export const create = async (data: Record<string, any>) => {
 
 /** Minimal projection for list cards. */
 export const LIST_FIELDS =
-  'category usageType subCategory bodyType brandName model variant manufacturingYear ' +
-  'fuelType transmission kmDriven ownerCount price isPriceNegotiable emiStartingFrom ' +
-  'images slug status isFeatured views isInspected registrationState locationCity locationState ' +
-  'bsNorm createdAt createdBy';
+  'category usageType subCategory brandName model variant manufacturingYear ' +
+  'fuelType transmission kmDriven ownerCount price priceMax isRateOnRequest isPriceNegotiable ' +
+  'images slug status isFeatured views isInspected locationCity locationState ' +
+  'createdAt createdBy';
 
 export const findById = async (id: string) => Vehicle.findById(id).lean();
 
 export const findBySlug = async (slug: string) =>
   Vehicle.findOne({ slug, deletedAt: null }).lean();
 
-/** Full document incl. select:false legal fields — for staff views. */
+/** Full document incl. select:false legal fields â€” for staff views. */
 export const findByIdFull = async (id: string) =>
   Vehicle.findById(id).select('+chassisNumber +engineNumber').lean();
 
@@ -91,8 +91,8 @@ export const findSimilar = async (
     category: vehicle.category,
   };
   // Prefer same body type, fall back to same category.
-  const or: Record<string, any>[] = [{ bodyType: vehicle.bodyType }];
-  if (vehicle.brand) or.push({ brand: vehicle.brand });
+  const or: Record<string, any>[] = [{ brand: vehicle.brand }];
+  if (vehicle.category) or.push({ category: vehicle.category });
   filter.$or = or;
   return Vehicle.find(filter)
     .select(LIST_FIELDS)

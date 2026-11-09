@@ -9,7 +9,6 @@
 import Joi from 'joi';
 import {
   VEHICLE_CATEGORIES,
-  BODY_TYPES,
   FUEL_TYPES,
   TRANSMISSIONS,
   FEATURE_CATEGORIES,
@@ -41,7 +40,6 @@ export const createModelSchema = Joi.object({
   name: Joi.string().trim().min(1).max(120).required(),
   slug: optionalStr(160),
   category: Joi.string().valid(...VEHICLE_CATEGORIES).required(),
-  bodyTypes: Joi.array().items(Joi.string().valid(...BODY_TYPES)).optional(),
   fuelOptions: Joi.array().items(Joi.string().valid(...FUEL_TYPES)).optional(),
   transmissionOptions: Joi.array().items(Joi.string().valid(...TRANSMISSIONS)).optional(),
   priceRange: Joi.object({

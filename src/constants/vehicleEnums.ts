@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file vehicleEnums.ts
- * @description All vehicle-domain enumerations (§3 of the requirements).
+ * @description All vehicle-domain enumerations (Â§3 of the requirements).
  * @module Constants
  * @author VehicleMarket Backend
  */
@@ -150,8 +150,6 @@ export const AXLE_CONFIGURATIONS = [
   'OTHER',
 ] as const;
 
-export const CABIN_TYPES = ['DAY', 'SLEEPER', 'CREW', 'DAY_AND_SLEEPER'] as const;
-
 // ---- Requests ----
 
 export const BUY_REQUEST_STATUSES = [
@@ -230,11 +228,3 @@ export const NOTIFICATION_TYPES = [
   'SYSTEM',
 ] as const;
 
-/** Body types allowed per vehicle category (drives dynamic forms/filters). */
-export const BODY_TYPES_BY_CATEGORY: Record<string, readonly string[]> = {
-  PASSENGER_CAR: CAR_BODY_TYPES,
-  COMMERCIAL: GOODS_BODY_TYPES,
-  CARAVAN_MOTORHOME: CARAVAN_BODY_TYPES,
-  TWO_WHEELER: TWO_WHEELER_BODY_TYPES,
-  THREE_WHEELER: THREE_WHEELER_BODY_TYPES,
-};

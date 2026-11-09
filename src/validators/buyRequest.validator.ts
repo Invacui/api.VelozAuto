@@ -16,6 +16,7 @@ export const createBuyRequestSchema = Joi.object({
   email: Joi.string().email().lowercase().trim().optional().allow('', null),
   city: Joi.string().trim().max(100).optional().allow('', null),
   budget: Joi.string().valid(...BUDGET_RANGES).optional().allow(null),
+  requestType: Joi.string().valid('ENQUIRY', 'PRICE_DISCLOSURE').optional(),
   needsFinance: Joi.boolean().optional(),
   wantsTestDrive: Joi.boolean().optional(),
   testDriveDate: dateSchema.optional().allow(null),

@@ -18,6 +18,7 @@
     "seed:master": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register src/seeds/master.seed.ts",
     "seed:admin": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register src/seeds/admin.seed.ts",
     "seed:vehicles": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register src/seeds/vehicles.seed.ts",
+    "seed:demo-vehicles": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register src/seeds/demo-vehicles.seed.ts",
     "seed:content": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register src/seeds/content.seed.ts",
     "docs:check": "cross-env NODE_ENV=development ts-node --transpile-only -r tsconfig-paths/register scripts/checkOpenapi.ts",
     "lint": "eslint src/**/*.ts",

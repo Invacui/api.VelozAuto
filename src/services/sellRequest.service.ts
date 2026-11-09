@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file sellRequest.service.ts
- * @description Sell Request service — seller intake with photos, admin
+ * @description Sell Request service â€” seller intake with photos, admin
  *              inspection/offer pipeline, internal notes/assignment and the
  *              one-click conversion of an accepted request into a live Vehicle
  *              listing.
@@ -173,8 +173,8 @@ export const convertToVehicle = async (
   if (request.listedVehicle) {
     throw new AppError('This sell request has already been converted to a listing.', 409);
   }
-  if (!overrides.price) {
-    throw new AppError('A listing price is required to convert this request.', 422);
+  if (overrides.isRateOnRequest !== true && !overrides.price) {
+    throw new AppError('Either price or isRateOnRequest=true is required.', 422);
   }
 
   const rawBrand: any = request.brand;
@@ -206,12 +206,10 @@ export const convertToVehicle = async (
     order: idx,
     isPrimary: idx === 0,
   }));
-
-  const vehiclePayload: Record<string, any> = {
+  const vehiclePayload = {
     category: request.category,
     usageType: request.usageType,
     subCategory: request.subCategory,
-    bodyType: request.bodyType,
     brand: brand._id,
     brandName: brand.name,
     model: request.model,
@@ -220,22 +218,16 @@ export const convertToVehicle = async (
     color: request.color,
     fuelType: request.fuelType,
     transmission: request.transmission,
-    bsNorm: request.bsNorm,
     engineCapacityCc: request.engineCapacityCc,
     powerBhp: request.powerBhp,
     kmDriven: request.kmDriven,
     ownerCount: request.ownerCount,
     seats: request.seats,
     price: overrides.price,
+    priceMax: overrides.priceMax,
+    isRateOnRequest: overrides.isRateOnRequest ?? false,
     isPriceNegotiable: overrides.isPriceNegotiable ?? true,
-    emiStartingFrom: overrides.emiStartingFrom,
     description: overrides.description || request.description,
-    registrationNumber: request.registrationNumber,
-    registrationState: request.registrationState,
-    rtoCode: request.rtoCode,
-    registrationCity: request.registrationCity,
-    registrationType: request.registrationType,
-    rcAvailable: request.rcAvailable,
     accidentHistory: request.accidentHistory,
     floodDamage: request.floodDamage,
     serviceHistoryAvailable: request.serviceHistoryAvailable,
@@ -254,6 +246,7 @@ export const convertToVehicle = async (
     isFeatured: false,
     createdBy: actorId,
   };
+
 
   const created = await vehicleDao.create(vehiclePayload);
 

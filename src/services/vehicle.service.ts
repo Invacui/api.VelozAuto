@@ -1,8 +1,8 @@
-/**
+﻿/**
  * @file vehicle.service.ts
  * @description Vehicle service — listing search/filters, CRUD, media, status
  *              workflow, similar vehicles and filter metadata. Enforces
- *              category-conditional field requirements and slug uniqueness.
+ *              listing requirements and slug uniqueness.
  * @module Services
  * @author VehicleMarket Backend
  */
@@ -63,11 +63,6 @@ const attachPostedByList = async (vehicles: any[]) => {
   });
 };
 
-const REQUIRED_BY_CATEGORY: Record<string, string[]> = {
-  COMMERCIAL: ['subCategory'],
-  CARAVAN_MOTORHOME: ['bodyType'],
-};
-
 const slugSuffix = () => Math.random().toString(36).slice(2, 6);
 
 /** Ensure a unique slug, appending a short suffix on collision. */
@@ -84,7 +79,7 @@ const ensureUniqueSlug = async (baseSlug: string, currentId?: string): Promise<s
   }
 };
 
-/** Validate category/usage-specific requirements and fill brandName. */
+/** Validate listing requirements and fill brandName. */
 const validateAndPrepare = async (data: Record<string, any>): Promise<Record<string, any>> => {
   const out = { ...data };
 
@@ -98,14 +93,12 @@ const validateAndPrepare = async (data: Record<string, any>): Promise<Record<str
     out.brandName = brand.name;
   }
 
-  if (out.category && REQUIRED_BY_CATEGORY[out.category]) {
-    for (const field of REQUIRED_BY_CATEGORY[out.category]) {
-      if (out[field] === undefined || out[field] === null || out[field] === '') {
-        throw new AppError(
-          `"${field}" is required for category ${out.category}.`,
-          422
-        );
-      }
+  if (out.isRateOnRequest !== true) {
+    if (out.price === undefined || out.price === null) {
+      throw new AppError('Price (from) is required unless rate on request is enabled.', 422);
+    }
+    if (out.priceMax != null && out.priceMax < out.price) {
+      throw new AppError('Price maximum cannot be lower than the price from.', 422);
     }
   }
 
@@ -350,14 +343,12 @@ const buildFilter = (query: Record<string, any>, publicOnly: boolean): Record<st
   if (query.category) f.category = query.category;
   if (query.usageType) f.usageType = query.usageType;
   if (query.subCategory) f.subCategory = query.subCategory;
-  if (query.bodyType) f.bodyType = query.bodyType;
   if (query.brand) f.brand = query.brand;
   if (query.brandName) f.brandName = new RegExp(`^${query.brandName}$`, 'i');
   if (query.model) f.model = new RegExp(query.model, 'i');
   if (query.fuelType) f.fuelType = query.fuelType;
   if (query.transmission) f.transmission = query.transmission;
   if (query.ownerCount) f.ownerCount = query.ownerCount;
-  if (query.bsNorm) f.bsNorm = query.bsNorm;
   if (query.state) f.locationState = new RegExp(`^${query.state}$`, 'i');
   if (query.city) f.locationCity = new RegExp(`^${query.city}$`, 'i');
   if (query.featured === true) f.isFeatured = true;
@@ -433,7 +424,6 @@ export const getFiltersMeta = async () => {
   const [
     categories,
     usageTypes,
-    bodyTypes,
     fuelTypes,
     transmissions,
     brands,
@@ -443,7 +433,6 @@ export const getFiltersMeta = async () => {
   ] = await Promise.all([
     vehicleDao.distinctValues('category'),
     vehicleDao.distinctValues('usageType'),
-    vehicleDao.distinctValues('bodyType'),
     vehicleDao.distinctValues('fuelType'),
     vehicleDao.distinctValues('transmission'),
     vehicleDao.distinctValues('brandName'),
@@ -451,7 +440,7 @@ export const getFiltersMeta = async () => {
     vehicleDao.distinctValues('locationCity'),
     vehicleDao.distinctValues('subCategory'),
   ]);
-  return { categories, usageTypes, bodyTypes, fuelTypes, transmissions, brands, states, cities, subCategories };
+  return { categories, usageTypes, fuelTypes, transmissions, brands, states, cities, subCategories };
 };
 
 export default {

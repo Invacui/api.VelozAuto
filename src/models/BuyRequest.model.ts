@@ -35,6 +35,7 @@ export interface IBuyRequest {
   email?: string;
   city?: string;
   budget?: string;
+  requestType: string;
   needsFinance: boolean;
   wantsTestDrive: boolean;
   testDriveDate?: Date;
@@ -93,6 +94,7 @@ const BuyRequestSchema = new Schema<IBuyRequest>(
     },
     city: { type: String, trim: true, maxlength: 100 },
     budget: { type: String, enum: [...BUDGET_RANGES, null] },
+    requestType: { type: String, enum: ['ENQUIRY', 'PRICE_DISCLOSURE'], default: 'ENQUIRY', index: true },
     needsFinance: { type: Boolean, default: false },
     wantsTestDrive: { type: Boolean, default: false },
     testDriveDate: { type: Date },
