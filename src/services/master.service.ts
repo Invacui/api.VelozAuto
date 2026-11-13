@@ -31,7 +31,21 @@ export const listBrands = async (filter: Record<string, any> = {}, pagination: P
 
 export const createBrand = async (data: Record<string, any>) => {
   const slug = data.slug || slugify(data.name);
-  if (await brandDao.findBySlug(slug)) throw new AppError('A brand with this name already exists.', 409);
+  const existing = await brandDao.findBySlug(slug);
+  if (existing) {
+    // The brand already exists but may not be enabled for the requested
+    // category (e.g. "Suzuki" seeded for TWO_WHEELER being added to a
+    // PASSENGER_CAR listing). Extend it instead of rejecting the request so
+    // staff can reuse an existing brand across categories.
+    const requested = Array.isArray(data.categories) ? data.categories : [];
+    const current = existing.categories ?? [];
+    const categories = Array.from(new Set([...current, ...requested]));
+    const patch: Record<string, any> = {};
+    if (categories.length !== current.length) patch.categories = categories;
+    if (data.isActive !== false && !existing.isActive) patch.isActive = true;
+    if (Object.keys(patch).length === 0) return existing;
+    return brandDao.updateById(String(existing._id), patch);
+  }
   return brandDao.create({ ...data, slug });
 };
 

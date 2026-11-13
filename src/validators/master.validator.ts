@@ -88,6 +88,10 @@ export const updateFeatureSchema = createFeatureSchema.fork(['name'], (s) => s.o
 // ---- List queries ----
 export const listMasterQuerySchema = Joi.object({
   ...paginationSchema,
+  // Master records feed dropdowns/comboboxes and admin tables that expect the
+  // full list, so they must not be truncated by the generic 20-row default.
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(1000).default(500),
   category: Joi.string().valid(...VEHICLE_CATEGORIES).optional(),
   brandId: objectId.optional(),
   isActive: Joi.boolean().optional(),
