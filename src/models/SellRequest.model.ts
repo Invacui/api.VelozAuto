@@ -62,15 +62,12 @@ export interface ISellRequest {
   brandName?: string;
   model?: string;
   variant?: string;
-  manufacturingYear?: number;
-  registrationYear?: number;
   color?: string;
   fuelType?: string;
   transmission?: string;
   bsNorm?: string;
   engineCapacityCc?: number;
   powerBhp?: number;
-  kmDriven?: number;
   ownerCount?: string;
   seats?: number;
   registrationNumber?: string;
@@ -185,19 +182,12 @@ const SellRequestSchema = new Schema<ISellRequest>(
     brandName: { type: String, trim: true },
     model: { type: String, trim: true },
     variant: { type: String, trim: true },
-    manufacturingYear: {
-      type: Number,
-      min: 1980,
-      max: new Date().getFullYear() + 1,
-    },
-    registrationYear: { type: Number, min: 1980, max: new Date().getFullYear() + 1 },
     color: { type: String, trim: true, maxlength: 40 },
     fuelType: { type: String, enum: FUEL_TYPES },
     transmission: { type: String, enum: TRANSMISSIONS },
     bsNorm: { type: String, enum: [...BS_NORMS, null] },
     engineCapacityCc: { type: Number, min: 0, max: 20000 },
     powerBhp: { type: Number, min: 0, max: 3000 },
-    kmDriven: { type: Number, min: 0, max: 1000000 },
     condition: { type: String, enum: [...SELL_VEHICLE_CONDITIONS, null] },
     ownerCount: { type: String, enum: OWNER_COUNTS },
     seats: { type: Number, min: 1, max: 100 },

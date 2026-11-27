@@ -29,11 +29,9 @@ const validVehicleBody = (over: Record<string, any> = {}) => ({
   brandName: 'Maruti Suzuki',
   model: 'Swift',
   variant: 'VXi',
-  manufacturingYear: 2019,
   fuelType: 'PETROL',
   transmission: 'MANUAL',
   ownerCount: '1ST',
-  kmDriven: 42000,
   price: 495000,
   registrationState: 'Delhi',
   locationState: 'Delhi',
@@ -249,8 +247,8 @@ describe('Sell requests (public submit + pipeline + convert)', () => {
   let sellId = '';
   const sellBody = () => ({
     name: 'Priya', phone: '9876500001', city: 'Pune', pincode: '411001', expectedPrice: 480000,
-    category: 'PASSENGER_CAR', usageType: 'PRIVATE', brand: brandId, brandName: 'Maruti Suzuki', model: 'Baleno', manufacturingYear: 2020,
-    fuelType: 'PETROL', transmission: 'MANUAL', kmDriven: 30000, ownerCount: '1ST',
+    category: 'PASSENGER_CAR', usageType: 'PRIVATE', brand: brandId, brandName: 'Maruti Suzuki', model: 'Baleno',
+    fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST',
     registrationState: 'Maharashtra', insuranceType: 'COMPREHENSIVE', loanStatus: 'NO_LOAN',
     accidentHistory: 'NONE', tyreCondition: 'GOOD',
   });

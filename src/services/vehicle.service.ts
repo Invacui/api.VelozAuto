@@ -129,7 +129,6 @@ export const createVehicle = async (data: Record<string, any>, userId: string) =
       prepared.brandName,
       prepared.model,
       prepared.variant,
-      String(prepared.manufacturingYear),
       prepared.locationCity,
     ];
     const base = parts
@@ -363,9 +362,7 @@ const buildFilter = (query: Record<string, any>, publicOnly: boolean): Record<st
       if (max !== undefined) f[field].$lte = Number(max);
     }
   };
-  range('manufacturingYear', query.minYear, query.maxYear);
   range('price', query.minPrice, query.maxPrice);
-  range('kmDriven', query.minKm, query.maxKm);
   range('grossVehicleWeightKg', query.minGvw, query.maxGvw);
 
   if (query.q) {

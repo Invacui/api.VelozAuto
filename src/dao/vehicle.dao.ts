@@ -15,10 +15,6 @@ export const SORT_MAP: Record<string, Record<string, 1 | -1>> = {
   oldest: { createdAt: 1 },
   price_asc: { price: 1 },
   price_desc: { price: -1 },
-  km_asc: { kmDriven: 1 },
-  km_desc: { kmDriven: -1 },
-  year_desc: { manufacturingYear: -1 },
-  year_asc: { manufacturingYear: 1 },
   popular: { views: -1 },
 };
 
@@ -29,8 +25,8 @@ export const create = async (data: Record<string, any>) => {
 
 /** Minimal projection for list cards. */
 export const LIST_FIELDS =
-  'category usageType subCategory brandName model variant manufacturingYear ' +
-  'fuelType transmission kmDriven ownerCount price priceMax isRateOnRequest isPriceNegotiable ' +
+  'category usageType subCategory brandName model variant ' +
+  'fuelType transmission ownerCount price priceMax isRateOnRequest isPriceNegotiable ' +
   'images slug status isFeatured views isInspected locationCity locationState ' +
   'createdAt createdBy';
 

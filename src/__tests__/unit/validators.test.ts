@@ -59,8 +59,8 @@ describe('common.validator', () => {
 
 describe('vehicle.validator', () => {
   const valid = {
-    category: 'PASSENGER_CAR', usageType: 'PRIVATE', brand: OID, model: 'Swift', manufacturingYear: 2019,
-    fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST', price: 500000, kmDriven: 40000,
+    category: 'PASSENGER_CAR', usageType: 'PRIVATE', brand: OID, model: 'Swift',
+    fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST', price: 500000,
     registrationState: 'Delhi', locationState: 'Delhi', locationCity: 'Delhi', locationPincode: '110001',
     roadTax: 'LIFETIME', accidentHistory: 'NONE', tyreCondition: 'GOOD',
   };
@@ -102,8 +102,8 @@ describe('buyRequest.validator', () => {
 describe('sellRequest.validator', () => {
   const valid = {
     name: 'Priya', phone: '9876543210', city: 'Pune', pincode: '411001', expectedPrice: 500000,
-    category: 'PASSENGER_CAR', brandName: 'Maruti Suzuki', model: 'Swift', manufacturingYear: 2019,
-    usageType: 'PRIVATE', fuelType: 'PETROL', transmission: 'MANUAL', kmDriven: 40000, ownerCount: '1ST',
+    category: 'PASSENGER_CAR', brandName: 'Maruti Suzuki', model: 'Swift',
+    usageType: 'PRIVATE', fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST',
     registrationState: 'Maharashtra', insuranceType: 'COMPREHENSIVE', loanStatus: 'NO_LOAN',
     accidentHistory: 'NONE', tyreCondition: 'GOOD',
   };

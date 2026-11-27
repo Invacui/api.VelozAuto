@@ -17,7 +17,7 @@ export const findById = async (id: string) => BuyRequest.findById(id).lean();
 
 export const findByIdPopulated = async (id: string) =>
   BuyRequest.findById(id)
-    .populate('vehicle', 'brandName model variant manufacturingYear price images slug locationCity')
+    .populate('vehicle', 'brandName model variant price images slug locationCity')
     .populate('user', 'name email phone')
     .populate('assignedTo', 'name email')
     .lean();
@@ -39,7 +39,7 @@ export const findByUserId = async (
   const { page = 1, limit = 20 } = pagination;
   const skip = (page - 1) * limit;
   return BuyRequest.find({ user: userId, ...filter })
-    .populate('vehicle', 'brandName model variant manufacturingYear price images slug locationCity')
+    .populate('vehicle', 'brandName model variant price images slug locationCity')
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit)
@@ -53,7 +53,7 @@ export const findAll = async (
   const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc' } = pagination;
   const skip = (page - 1) * limit;
   return BuyRequest.find(filter)
-    .populate('vehicle', 'brandName model variant manufacturingYear price images slug locationCity')
+    .populate('vehicle', 'brandName model variant price images slug locationCity')
     .populate('user', 'name email phone')
     .populate('assignedTo', 'name email')
     .sort({ [sortBy]: sortOrder === 'asc' ? 1 : -1 })

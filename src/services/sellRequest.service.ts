@@ -183,7 +183,7 @@ export const convertToVehicle = async (
   const brand = await brandDao.findById(brandId);
   if (!brand) throw new AppError('Brand not found.', 404);
 
-  const slugBase = [brand.name, request.model, request.variant, String(request.manufacturingYear), overrides.locationCity || request.city]
+  const slugBase = [brand.name, request.model, request.variant, overrides.locationCity || request.city]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
@@ -214,13 +214,11 @@ export const convertToVehicle = async (
     brandName: brand.name,
     model: request.model,
     variant: request.variant,
-    manufacturingYear: request.manufacturingYear,
     color: request.color,
     fuelType: request.fuelType,
     transmission: request.transmission,
     engineCapacityCc: request.engineCapacityCc,
     powerBhp: request.powerBhp,
-    kmDriven: request.kmDriven,
     ownerCount: request.ownerCount,
     seats: request.seats,
     price: overrides.price,

@@ -77,7 +77,6 @@ export interface IVehicle {
   brandName: string;
   model: string;
   variant?: string;
-  manufacturingYear: number;
   color?: string;
   // Powertrain
   fuelType: string;
@@ -88,7 +87,6 @@ export interface IVehicle {
   mileageKmpl?: number;
   batteryCapacityKwh?: number;
   // Usage
-  kmDriven: number;
   ownerCount: string;
   seats?: number;
   // Money
@@ -166,12 +164,6 @@ const VehicleSchema = new Schema<IVehicle>(
     brandName: { type: String, required: true, trim: true, index: true },
     model: { type: String, required: true, trim: true, index: true },
     variant: { type: String, trim: true },
-    manufacturingYear: {
-      type: Number,
-      required: true,
-      min: [1980, 'Manufacturing year must be 1980 or later'],
-      max: [new Date().getFullYear() + 1, 'Manufacturing year cannot be in the future'],
-    },
     color: { type: String, trim: true, maxlength: 40 },
 
     // ---- Powertrain ----
@@ -184,13 +176,6 @@ const VehicleSchema = new Schema<IVehicle>(
     batteryCapacityKwh: { type: Number, min: 0, max: 500 },
 
     // ---- Usage ----
-    kmDriven: {
-      type: Number,
-      required: true,
-      min: [0, 'Km driven cannot be negative'],
-      max: [1000000, 'Km driven looks unrealistic'],
-      index: true,
-    },
     ownerCount: { type: String, required: true, enum: OWNER_COUNTS },
     seats: { type: Number, min: 1, max: 100 },
 
@@ -277,10 +262,10 @@ const slugify = (value: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-// Auto-generate slug from brand/model/variant/year/city when not provided
+// Auto-generate slug from brand/model/variant/city when not provided
 VehicleSchema.pre('validate', function (this: mongoose.HydratedDocument<IVehicle>, next) {
   if (this.isNew && !this.slug) {
-    const parts = [this.brandName, this.model, this.variant, String(this.manufacturingYear), this.locationCity];
+    const parts = [this.brandName, this.model, this.variant, this.locationCity];
     this.slug = slugify(parts.filter(Boolean).join(' ')).slice(0, 140);
   }
   next();
@@ -308,7 +293,7 @@ VehicleSchema.pre('validate', function (this: mongoose.HydratedDocument<IVehicle
 // ---------------- Indexes ----------------
 
 VehicleSchema.index(
-  { brandName: 1, model: 1, variant: 1, manufacturingYear: 1, locationCity: 1, slug: 1 },
+  { brandName: 1, model: 1, variant: 1, locationCity: 1, slug: 1 },
   { unique: true, partialFilterExpression: { deletedAt: null } }
 );
 VehicleSchema.index(
@@ -318,7 +303,6 @@ VehicleSchema.index({ category: 1, usageType: 1, price: 1 });
 VehicleSchema.index({ category: 1, price: 1 });
 VehicleSchema.index({ brand: 1, model: 1 });
 VehicleSchema.index({ locationState: 1, locationCity: 1 });
-VehicleSchema.index({ manufacturingYear: 1 });
 VehicleSchema.index({ createdAt: -1 });
 VehicleSchema.index(
   {

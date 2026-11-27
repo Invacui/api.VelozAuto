@@ -74,7 +74,6 @@ export const createVehicleSchema = Joi.object({
   brandName: Joi.string().trim().max(120).optional(), // derived from brand when omitted
   model: Joi.string().trim().max(120).required(),
   variant: optionalStr(120),
-  manufacturingYear: Joi.number().integer().min(1980).max(new Date().getFullYear() + 1).required(),
   color: optionalStr(40),
 
   fuelType: Joi.string().valid(...FUEL_TYPES).required(),
@@ -85,7 +84,6 @@ export const createVehicleSchema = Joi.object({
   mileageKmpl: optionalNum(0, 200),
   batteryCapacityKwh: optionalNum(0, 500),
 
-  kmDriven: Joi.number().min(0).max(1000000).required(),
   ownerCount: Joi.string().valid(...OWNER_COUNTS).required(),
   seats: Joi.number().integer().min(1).max(100).optional(),
 
@@ -154,10 +152,8 @@ export const updateVehicleSchema = createVehicleSchema
       'usageType',
       'brand',
       'model',
-      'manufacturingYear',
       'fuelType',
       'transmission',
-      'kmDriven',
       'ownerCount',
       'price',
       'isRateOnRequest',
@@ -184,12 +180,8 @@ export const listVehiclesQuerySchema = Joi.object({
   brand: objectId.optional(),
   brandName: Joi.string().trim().max(120).optional(),
   model: Joi.string().trim().max(120).optional(),
-  minYear: Joi.number().integer().min(1980).optional(),
-  maxYear: Joi.number().integer().min(1980).max(new Date().getFullYear() + 1).optional(),
   minPrice: Joi.number().min(0).optional(),
   maxPrice: Joi.number().min(0).optional(),
-  minKm: Joi.number().min(0).optional(),
-  maxKm: Joi.number().min(0).optional(),
   fuelType: Joi.string().valid(...FUEL_TYPES).optional(),
   transmission: Joi.string().valid(...TRANSMISSIONS).optional(),
   ownerCount: Joi.string().valid(...OWNER_COUNTS).optional(),
@@ -201,7 +193,7 @@ export const listVehiclesQuerySchema = Joi.object({
   featured: Joi.boolean().optional(),
   status: Joi.string().valid(...VEHICLE_STATUSES).optional(),
   sort: Joi.string()
-    .valid('newest', 'oldest', 'price_asc', 'price_desc', 'km_asc', 'km_desc', 'year_desc', 'year_asc', 'popular')
+    .valid('newest', 'oldest', 'price_asc', 'price_desc', 'popular')
     .default('newest'),
 });
 

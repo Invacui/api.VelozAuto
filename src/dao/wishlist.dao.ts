@@ -25,7 +25,7 @@ export const findByUser = async (userId: string, pagination: PaginationParams = 
       path: 'vehicle',
       match: { deletedAt: null },
       select:
-        'brandName model variant manufacturingYear fuelType transmission kmDriven price images slug locationCity status isFeatured',
+        'brandName model variant fuelType transmission price images slug locationCity status isFeatured',
     })
     .sort({ createdAt: -1 })
     .skip(skip)

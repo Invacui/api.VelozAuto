@@ -1,4 +1,4 @@
-import { connectDatabase, disconnectDatabase } from '../config/database';
+﻿import { connectDatabase, disconnectDatabase } from '../config/database';
 import Vehicle from '../models/Vehicle.model';
 import Brand from '../models/Brand.model';
 import User from '../models/User.model';
@@ -24,11 +24,9 @@ const vehicles = [
     variant: 'Feel',
     category: 'PASSENGER_CAR',
     usageType: 'PRIVATE',
-    manufacturingYear: 2024,
     color: 'Polar White',
     fuelType: 'ELECTRIC',
     transmission: 'AUTOMATIC',
-    kmDriven: 12000,
     ownerCount: '1ST',
     seats: 5,
     price: 825000,
@@ -57,11 +55,9 @@ const vehicles = [
     variant: 'VXI',
     category: 'PASSENGER_CAR',
     usageType: 'PRIVATE',
-    manufacturingYear: 2018,
     color: 'Pearl Arctic White',
     fuelType: 'PETROL',
     transmission: 'MANUAL',
-    kmDriven: 62000,
     ownerCount: '1ST',
     seats: 5,
     price: 420000,
@@ -93,11 +89,9 @@ const vehicles = [
     variant: 'VXI',
     category: 'PASSENGER_CAR',
     usageType: 'PRIVATE',
-    manufacturingYear: 2024,
     color: 'Pearl Arctic White',
     fuelType: 'PETROL',
     transmission: 'MANUAL',
-    kmDriven: 25000,
     ownerCount: '1ST',
     seats: 7,
     price: 950000,
@@ -142,7 +136,7 @@ export async function runDemoVehicleSeed(): Promise<number> {
       continue;
     }
 
-    const slug = slugify(`${item.manufacturingYear} ${item.brandName} ${item.model} ${item.locationCity}`);
+    const slug = slugify(`${item.brandName} ${item.model} ${item.locationCity}`);
     const existing = await Vehicle.findOne({ slug });
     if (existing) {
       console.log(`Vehicle already exists: ${slug}`);

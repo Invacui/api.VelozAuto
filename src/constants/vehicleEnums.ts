@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file vehicleEnums.ts
  * @description All vehicle-domain enumerations (Â§3 of the requirements).
  * @module Constants
@@ -88,7 +88,6 @@ export const IMAGE_TAGS = [
   'EXTERIOR',
   'INTERIOR',
   'ENGINE',
-  'ODOMETER',
   'DOCUMENTS',
   'TYRES',
   'FRONT',
@@ -190,7 +189,6 @@ export const SELL_IMAGE_TAGS = [
   'BACK',
   'SIDES',
   'INTERIOR',
-  'ODOMETER',
   'ENGINE',
   'TYRES',
   'RC_COPY',

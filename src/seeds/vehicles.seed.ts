@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file vehicles.seed.ts
  * @description Seeds a realistic catalogue of used vehicles across every
  *              category (cars, commercial, two/three-wheelers, caravan).
@@ -28,10 +28,8 @@ interface VSeed {
   usageType: string;
   subCategory?: string;
   bodyType?: string;
-  manufacturingYear: number;
   fuelType: string;
   transmission: string;
-  kmDriven: number;
   ownerCount: string;
   price: number;
   emiStartingFrom?: number;
@@ -74,7 +72,7 @@ interface VSeed {
 const VEHICLES: VSeed[] = [
   {
     brand: 'Maruti Suzuki', model: 'Swift', variant: 'VXi', category: 'PASSENGER_CAR', usageType: 'PRIVATE', bodyType: 'HATCHBACK',
-    manufacturingYear: 2019, fuelType: 'PETROL', transmission: 'MANUAL', kmDriven: 42000, ownerCount: '1ST', price: 495000, emiStartingFrom: 9200,
+  fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST', price: 495000, emiStartingFrom: 9200,
     seats: 5, color: 'Pearl White', registrationNumber: 'DL01AB1234', registrationState: 'Delhi', rtoCode: 'DL01', registrationCity: 'Delhi',
     isInspected: true, inspectionScore: 8.5,
     locationState: 'Delhi', locationCity: 'Delhi', locationPincode: '110001',
@@ -85,7 +83,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Hyundai', model: 'Creta', variant: 'SX(O) Diesel', category: 'PASSENGER_CAR', usageType: 'PRIVATE', bodyType: 'SUV',
-    manufacturingYear: 2021, fuelType: 'DIESEL', transmission: 'AUTOMATIC', kmDriven: 35000, ownerCount: '1ST', price: 1420000, emiStartingFrom: 26400,
+  fuelType: 'DIESEL', transmission: 'AUTOMATIC', ownerCount: '1ST', price: 1420000, emiStartingFrom: 26400,
     seats: 5, color: 'Titan Grey', registrationNumber: 'MH12CD5678', registrationState: 'Maharashtra', rtoCode: 'MH12', registrationCity: 'Pune',
     isInspected: true, inspectionScore: 9.0,
     locationState: 'Maharashtra', locationCity: 'Pune', locationPincode: '411001',
@@ -96,18 +94,18 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Tata Motors', model: 'Nexon EV', variant: 'Max XZ+ Lux', category: 'PASSENGER_CAR', usageType: 'PRIVATE', bodyType: 'SUV',
-    manufacturingYear: 2022, fuelType: 'ELECTRIC', transmission: 'AUTOMATIC', kmDriven: 21000, ownerCount: '1ST', price: 1350000, emiStartingFrom: 25100,
+  fuelType: 'ELECTRIC', transmission: 'AUTOMATIC', ownerCount: '1ST', price: 1350000, emiStartingFrom: 25100,
     seats: 5, color: 'Teal Blue', registrationNumber: 'KA03EF9012', registrationState: 'Karnataka', rtoCode: 'KA01', registrationCity: 'Bengaluru',
     isInspected: true, inspectionScore: 9.2,
     locationState: 'Karnataka', locationCity: 'Bengaluru', locationPincode: '560001',
     description: 'Nexon EV Max with 437km ARAI range, fast charging support and battery warranty transferable.',
     features: ['Airbags', 'Electronic Stability Control', 'Touchscreen Infotainment', 'Automatic Climate Control'],
-    highlights: ['EV — very low running cost', 'Fast charging', 'Battery warranty'],
+    highlights: ['EV â€” very low running cost', 'Fast charging', 'Battery warranty'],
     isFeatured: true, status: 'ACTIVE',
   },
   {
     brand: 'Honda', model: 'City', variant: 'ZX CVT', category: 'PASSENGER_CAR', usageType: 'PRIVATE', bodyType: 'SEDAN',
-    manufacturingYear: 2020, fuelType: 'PETROL', transmission: 'CVT', kmDriven: 48000, ownerCount: '2ND', price: 875000, emiStartingFrom: 16300,
+  fuelType: 'PETROL', transmission: 'CVT', ownerCount: '2ND', price: 875000, emiStartingFrom: 16300,
     seats: 5, color: 'Platinum White', registrationNumber: 'HR26GH3456', registrationState: 'Haryana', rtoCode: 'HR26', registrationCity: 'Gurugram',
     isInspected: true, inspectionScore: 7.8,
     locationState: 'Haryana', locationCity: 'Gurugram', locationPincode: '122001',
@@ -118,7 +116,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Tata Motors', model: 'Ace', variant: 'Gold', category: 'COMMERCIAL', usageType: 'COMMERCIAL', subCategory: 'LIGHT_COMMERCIAL', bodyType: 'CLOSED_CONTAINER',
-    manufacturingYear: 2018, fuelType: 'DIESEL', transmission: 'MANUAL', kmDriven: 96000, ownerCount: '2ND', price: 385000, emiStartingFrom: 7200,
+  fuelType: 'DIESEL', transmission: 'MANUAL', ownerCount: '2ND', price: 385000, emiStartingFrom: 7200,
     seats: 2, color: 'White', registrationNumber: 'UP32JK7890', registrationState: 'Uttar Pradesh', rtoCode: 'UP32', registrationCity: 'Lucknow',
     isInspected: true, inspectionScore: 7.0,
     locationState: 'Uttar Pradesh', locationCity: 'Lucknow', locationPincode: '226001',
@@ -130,7 +128,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Ashok Leyland', model: 'Ecomet', variant: '1615 Tipper', category: 'COMMERCIAL', usageType: 'COMMERCIAL', subCategory: 'HEAVY_COMMERCIAL', bodyType: 'TIPPER',
-    manufacturingYear: 2017, fuelType: 'DIESEL', transmission: 'MANUAL', kmDriven: 210000, ownerCount: '3RD', price: 1850000, emiStartingFrom: 34400,
+  fuelType: 'DIESEL', transmission: 'MANUAL', ownerCount: '3RD', price: 1850000, emiStartingFrom: 34400,
     seats: 3, color: 'Yellow', registrationNumber: 'RJ14MN2345', registrationState: 'Rajasthan', rtoCode: 'RJ14', registrationCity: 'Jaipur',
     isInspected: false,
     locationState: 'Rajasthan', locationCity: 'Jaipur', locationPincode: '302001',
@@ -142,7 +140,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Eicher', model: 'Pro 2049', variant: 'Bus Minibus', category: 'COMMERCIAL', usageType: 'COMMERCIAL', subCategory: 'BUS_MINIBUS',
-    manufacturingYear: 2019, fuelType: 'DIESEL', transmission: 'MANUAL', kmDriven: 145000, ownerCount: '2ND', price: 1650000, emiStartingFrom: 30700,
+  fuelType: 'DIESEL', transmission: 'MANUAL', ownerCount: '2ND', price: 1650000, emiStartingFrom: 30700,
     seats: 32, color: 'Off White', registrationNumber: 'UP65PQ4567', registrationState: 'Uttar Pradesh', rtoCode: 'UP65', registrationCity: 'Kanpur',
     isInspected: true, inspectionScore: 7.5,
     locationState: 'Uttar Pradesh', locationCity: 'Kanpur', locationPincode: '208001',
@@ -154,7 +152,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Maruti Suzuki', model: 'Dzire', variant: 'Tour S (Taxi)', category: 'PASSENGER_CAR', usageType: 'COMMERCIAL', subCategory: 'TAXI_CAB', bodyType: 'SEDAN',
-    manufacturingYear: 2020, fuelType: 'PETROL_CNG', transmission: 'MANUAL', kmDriven: 78000, ownerCount: '1ST', price: 610000, emiStartingFrom: 11400,
+  fuelType: 'PETROL_CNG', transmission: 'MANUAL', ownerCount: '1ST', price: 610000, emiStartingFrom: 11400,
     seats: 5, color: 'Silky Silver', registrationNumber: 'HR51RS6789', registrationState: 'Haryana', rtoCode: 'HR51', registrationCity: 'Faridabad',
     isInspected: true, inspectionScore: 7.2,
     locationState: 'Haryana', locationCity: 'Faridabad', locationPincode: '121001',
@@ -165,7 +163,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Piaggio', model: 'Ape City', variant: 'Passenger Auto', category: 'THREE_WHEELER', usageType: 'COMMERCIAL', subCategory: 'PASSENGER_AUTO', bodyType: 'PASSENGER_AUTO',
-    manufacturingYear: 2021, fuelType: 'CNG', transmission: 'MANUAL', kmDriven: 52000, ownerCount: '1ST', price: 245000, emiStartingFrom: 4600,
+  fuelType: 'CNG', transmission: 'MANUAL', ownerCount: '1ST', price: 245000, emiStartingFrom: 4600,
     seats: 4, color: 'Green', registrationNumber: 'TN09TU1234', registrationState: 'Tamil Nadu', rtoCode: 'TN09', registrationCity: 'Chennai',
     isInspected: false,
     locationState: 'Tamil Nadu', locationCity: 'Chennai', locationPincode: '600001',
@@ -176,7 +174,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Mahindra Three Wheeler', model: 'Treo', variant: 'Zor Grand E-Rickshaw', category: 'THREE_WHEELER', usageType: 'COMMERCIAL', subCategory: 'E_RICKSHAW', bodyType: 'E_RICKSHAW',
-    manufacturingYear: 2022, fuelType: 'ELECTRIC', transmission: 'AUTOMATIC', kmDriven: 18000, ownerCount: '1ST', price: 215000, emiStartingFrom: 4000,
+  fuelType: 'ELECTRIC', transmission: 'AUTOMATIC', ownerCount: '1ST', price: 215000, emiStartingFrom: 4000,
     seats: 4, color: 'Blue', registrationNumber: 'WB02VW5678', registrationState: 'West Bengal', rtoCode: 'WB02', registrationCity: 'Kolkata',
     isInspected: true, inspectionScore: 8.0,
     locationState: 'West Bengal', locationCity: 'Kolkata', locationPincode: '700001',
@@ -187,7 +185,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Royal Enfield', model: 'Classic 350', variant: 'Dark Stealth Black', category: 'TWO_WHEELER', usageType: 'PRIVATE', bodyType: 'MOTORCYCLE',
-    manufacturingYear: 2020, fuelType: 'PETROL', transmission: 'MANUAL', kmDriven: 24000, ownerCount: '1ST', price: 145000, emiStartingFrom: 2700,
+  fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST', price: 145000, emiStartingFrom: 2700,
     seats: 2, color: 'Black', registrationNumber: 'KA05XY9012', registrationState: 'Karnataka', rtoCode: 'KA05', registrationCity: 'Mysuru',
     isInspected: true, inspectionScore: 8.4,
     locationState: 'Karnataka', locationCity: 'Mysuru', locationPincode: '570001',
@@ -198,7 +196,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Honda', model: 'Activa 6G', variant: 'STD', category: 'TWO_WHEELER', usageType: 'PRIVATE', bodyType: 'SCOOTER',
-    manufacturingYear: 2021, fuelType: 'PETROL', transmission: 'AUTOMATIC', kmDriven: 15000, ownerCount: '1ST', price: 62000, emiStartingFrom: 1200,
+  fuelType: 'PETROL', transmission: 'AUTOMATIC', ownerCount: '1ST', price: 62000, emiStartingFrom: 1200,
     seats: 2, color: 'Rebel Red', registrationNumber: 'GJ01ZA3456', registrationState: 'Gujarat', rtoCode: 'GJ01', registrationCity: 'Ahmedabad',
     isInspected: false,
     locationState: 'Gujarat', locationCity: 'Ahmedabad', locationPincode: '380001',
@@ -209,7 +207,7 @@ const VEHICLES: VSeed[] = [
   },
   {
     brand: 'Caravan India', model: 'Luxe Motorhome', variant: '4-Berth', category: 'CARAVAN_MOTORHOME', usageType: 'PRIVATE', bodyType: 'MOTORHOME',
-    manufacturingYear: 2021, fuelType: 'DIESEL', transmission: 'MANUAL', kmDriven: 32000, ownerCount: '1ST', price: 3250000, emiStartingFrom: 60400,
+  fuelType: 'DIESEL', transmission: 'MANUAL', ownerCount: '1ST', price: 3250000, emiStartingFrom: 60400,
     seats: 6, color: 'White', registrationNumber: 'GA01BC7890', registrationState: 'Goa', rtoCode: 'GA01', registrationCity: 'Panaji',
     isInspected: true, inspectionScore: 8.8,
     locationState: 'Goa', locationCity: 'Panaji', locationPincode: '403001',
@@ -225,12 +223,12 @@ const VEHICLES: VSeed[] = [
 export const runVehiclesSeed = async (): Promise<void> => {
   const admin = await User.findOne({ role: 'ADMIN' });
   if (!admin) {
-    throw new Error('No admin user found — run `npm run seed:admin` first.');
+    throw new Error('No admin user found â€” run `npm run seed:admin` first.');
   }
 
   let created = 0;
   for (const v of VEHICLES) {
-    const slugBase = slugify(`${v.manufacturingYear} ${v.brand} ${v.model} ${v.locationCity}`);
+    const slugBase = slugify(`${v.brand} ${v.model} ${v.locationCity}`);
     const existing = await Vehicle.findOne({ slug: slugBase });
     if (existing) {
       logger.info(`Vehicle already exists: ${slugBase}`);
