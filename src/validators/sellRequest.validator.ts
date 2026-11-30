@@ -110,6 +110,10 @@ export const updateSellRequestSchema = Joi.object({
   .or('status', 'offerPrice', 'inspectionDate', 'inspector', 'rejectionReason', 'assignedTo', 'internalNote')
   .messages({ 'object.missing': 'Provide at least one field to update' });
 
+export const updateMySellRequestContactSchema = Joi.object({
+  phone: phoneSchema.required(),
+});
+
 export const convertSellRequestSchema = Joi.object({
   override: Joi.object({
     price: Joi.number().min(1000).optional(),
@@ -139,6 +143,7 @@ export const listSellRequestsQuerySchema = Joi.object({
 export default {
   createSellRequestSchema,
   updateSellRequestSchema,
+  updateMySellRequestContactSchema,
   convertSellRequestSchema,
   listSellRequestsQuerySchema,
 };

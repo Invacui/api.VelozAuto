@@ -108,6 +108,42 @@ export const getBuyRequestById = async (id: string) => {
   return request;
 };
 
+export const updateMyBuyRequestContact = async (
+  id: string,
+  phone: string,
+  userId: string
+) => {
+  const existing = await buyRequestDao.findById(id);
+  if (!existing) throw new AppError('Buy request not found.', 404);
+  if (String(existing.user || '') !== userId) {
+    throw new AppError('You are not allowed to update this request.', 403);
+  }
+
+  const updated = await buyRequestDao.updateWithOps(id, {
+    $set: { phone: normalizePhone(phone) },
+    $push: {
+      statusHistory: {
+        from: existing.status,
+        to: existing.status,
+        note: `Contact number changed to ${normalizePhone(phone)}`,
+        by: userId,
+        at: new Date(),
+      },
+    },
+  });
+
+  try {
+    emitToAdmins('request:updated', { type: 'BUY_REQUEST', id, phone: normalizePhone(phone) });
+  } catch (err: any) {
+    logger.error('Failed to emit buy request contact update', {
+      fileName: 'buyRequest.service.ts',
+      methodName: 'updateMyBuyRequestContact',
+      error: err.message,
+    });
+  }
+  return updated;
+};
+
 export const updateBuyRequest = async (
   id: string,
   data: Record<string, any>,
@@ -150,5 +186,6 @@ export default {
   getMyBuyRequests,
   listBuyRequests,
   getBuyRequestById,
+  updateMyBuyRequestContact,
   updateBuyRequest,
 };

@@ -52,6 +52,15 @@ export const getById = asyncHandler(async (req: AuthenticatedRequest, res: Respo
   successResponse(res, request, 'Sell request fetched');
 });
 
+export const updateMyContact = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const request = await sellRequestService.updateMySellRequestContact(
+    req.params.id,
+    req.body.phone,
+    req.user!.id
+  );
+  successResponse(res, request, 'Contact number updated');
+});
+
 export const update = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const request = await sellRequestService.updateSellRequest(req.params.id, req.body, req.user!.id);
   successResponse(res, request, 'Sell request updated');
@@ -70,4 +79,4 @@ export const convert = asyncHandler(async (req: AuthenticatedRequest, res: Respo
   );
 });
 
-export default { create, mine, track, list, getById, update, convert };
+export default { create, mine, track, list, getById, updateMyContact, update, convert };

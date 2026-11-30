@@ -14,6 +14,7 @@ import * as sellRequestController from '../controllers/sellRequest.controller';
 import {
   createSellRequestSchema,
   updateSellRequestSchema,
+  updateMySellRequestContactSchema,
   convertSellRequestSchema,
   listSellRequestsQuerySchema,
 } from '../validators/sellRequest.validator';
@@ -31,6 +32,13 @@ router.post(
 
 router.get('/mine', authenticate, sellRequestController.mine);
 router.get('/track', sellRequestController.track);
+
+router.patch(
+  '/mine/:id/contact',
+  authenticate,
+  validate({ params: idParamSchema, body: updateMySellRequestContactSchema }),
+  sellRequestController.updateMyContact
+);
 
 router.get(
   '/',

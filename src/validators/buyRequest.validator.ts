@@ -40,6 +40,10 @@ export const updateBuyRequestSchema = Joi.object({
   .or('status', 'assignedTo', 'internalNote', 'testDriveDate', 'needsFinance', 'wantsTestDrive', 'note')
   .messages({ 'object.missing': 'Provide at least one field to update' });
 
+export const updateMyBuyRequestContactSchema = Joi.object({
+  phone: phoneSchema.required(),
+});
+
 export const listBuyRequestsQuerySchema = Joi.object({
   ...paginationSchema,
   status: Joi.string().valid(...BUY_REQUEST_STATUSES).optional(),
@@ -55,5 +59,6 @@ export const listBuyRequestsQuerySchema = Joi.object({
 export default {
   createBuyRequestSchema,
   updateBuyRequestSchema,
+  updateMyBuyRequestContactSchema,
   listBuyRequestsQuerySchema,
 };

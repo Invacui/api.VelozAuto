@@ -250,6 +250,11 @@ paths[`${API}/buy-requests/mine`] = { get: {
   tags: ['Buy Requests'], summary: 'List own buy requests', security: bearer,
   responses: { 200: ok('BuyRequest', { array: true }), ...E(401, 500) },
 }};
+paths[`${API}/buy-requests/mine/:id/contact`] = { patch: {
+  tags: ['Buy Requests'], summary: 'Update the contact number on own buy request', security: bearer, parameters: [idParam()],
+  requestBody: jsonBody({ type: 'object', required: ['phone'], properties: { phone: { type: 'string', pattern: '^[6-9]\\d{9}$' } } }, true),
+  responses: { 200: ok('BuyRequest'), ...E(400, 401, 403, 404, 500) },
+}};
 paths[`${API}/buy-requests/:id`] = { get: {
   tags: ['Buy Requests'], summary: 'Get a buy request by id (admin only)', security: bearer, parameters: [idParam()],
   responses: { 200: ok('BuyRequest'), ...E(401, 403, 404, 500) },
@@ -265,6 +270,11 @@ paths[`${API}/sell-requests`] = {
   ], responses: { 200: ok('SellRequest', { array: true, paginated: true }), ...E(401, 403, 500) } },
 };
 paths[`${API}/sell-requests/mine`] = { get: { tags: ['Sell Requests'], summary: 'List own sell requests', security: bearer, responses: { 200: ok('SellRequest', { array: true }), ...E(401, 500) } } };
+paths[`${API}/sell-requests/mine/:id/contact`] = { patch: {
+  tags: ['Sell Requests'], summary: 'Update the contact number on own sell request', security: bearer, parameters: [idParam()],
+  requestBody: jsonBody({ type: 'object', required: ['phone'], properties: { phone: { type: 'string', pattern: '^[6-9]\\d{9}$' } } }, true),
+  responses: { 200: ok('SellRequest'), ...E(400, 401, 403, 404, 500) },
+}};
 paths[`${API}/sell-requests/track`] = { get: {
   tags: ['Sell Requests'], summary: 'Track sell requests by phone (guests; internal notes stripped)', security: publicReq,
   parameters: [param('phone', 'query', { required: true, schema: { type: 'string', pattern: '^[6-9]\\d{9}$' } })],

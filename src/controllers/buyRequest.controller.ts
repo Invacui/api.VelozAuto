@@ -41,9 +41,18 @@ export const getById = asyncHandler(async (req: AuthenticatedRequest, res: Respo
   successResponse(res, request, 'Buy request fetched');
 });
 
+export const updateMyContact = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const request = await buyRequestService.updateMyBuyRequestContact(
+    req.params.id,
+    req.body.phone,
+    req.user!.id
+  );
+  successResponse(res, request, 'Contact number updated');
+});
+
 export const update = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const request = await buyRequestService.updateBuyRequest(req.params.id, req.body, req.user!.id);
   successResponse(res, request, 'Buy request updated');
 });
 
-export default { create, mine, list, getById, update };
+export default { create, mine, list, getById, updateMyContact, update };

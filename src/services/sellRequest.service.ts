@@ -110,6 +110,42 @@ export const getSellRequestById = async (id: string) => {
   return request;
 };
 
+export const updateMySellRequestContact = async (
+  id: string,
+  phone: string,
+  userId: string
+) => {
+  const existing = await sellRequestDao.findById(id);
+  if (!existing) throw new AppError('Sell request not found.', 404);
+  if (String(existing.user || '') !== userId) {
+    throw new AppError('You are not allowed to update this request.', 403);
+  }
+
+  const updated = await sellRequestDao.updateWithOps(id, {
+    $set: { phone: normalizePhone(phone) },
+    $push: {
+      statusHistory: {
+        from: existing.status,
+        to: existing.status,
+        note: `Contact number changed to ${normalizePhone(phone)}`,
+        by: userId,
+        at: new Date(),
+      },
+    },
+  });
+
+  try {
+    emitToAdmins('request:updated', { type: 'SELL_REQUEST', id, phone: normalizePhone(phone) });
+  } catch (err: any) {
+    logger.error('Failed to emit sell request contact update', {
+      fileName: 'sellRequest.service.ts',
+      methodName: 'updateMySellRequestContact',
+      error: err.message,
+    });
+  }
+  return updated;
+};
+
 export const updateSellRequest = async (
   id: string,
   data: Record<string, any>,
@@ -284,6 +320,7 @@ export default {
   trackByPhone,
   listSellRequests,
   getSellRequestById,
+  updateMySellRequestContact,
   updateSellRequest,
   convertToVehicle,
 };

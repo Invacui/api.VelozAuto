@@ -14,6 +14,7 @@ import * as buyRequestController from '../controllers/buyRequest.controller';
 import {
   createBuyRequestSchema,
   updateBuyRequestSchema,
+  updateMyBuyRequestContactSchema,
   listBuyRequestsQuerySchema,
 } from '../validators/buyRequest.validator';
 import { idParamSchema } from '../validators/common.validator';
@@ -29,6 +30,13 @@ router.post(
 );
 
 router.get('/mine', authenticate, buyRequestController.mine);
+
+router.patch(
+  '/mine/:id/contact',
+  authenticate,
+  validate({ params: idParamSchema, body: updateMyBuyRequestContactSchema }),
+  buyRequestController.updateMyContact
+);
 
 router.get(
   '/',
