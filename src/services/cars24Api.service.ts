@@ -62,6 +62,28 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
+const redactHeaders = (headers: Record<string, string>, secret?: string): Record<string, string> => {
+  const redacted: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    redacted[key] =
+      key.toLowerCase() === 'x_basic_a' || (secret && value === secret)
+        ? '[REDACTED]'
+        : value;
+  }
+  return redacted;
+};
+
+const previewBody = (body: unknown, secret?: string): string => {
+  try {
+    const serialized = JSON.stringify(body);
+    if (!serialized) return '';
+    const sanitized = secret ? serialized.split(secret).join('[REDACTED]') : serialized;
+    return sanitized.slice(0, 2000) + (sanitized.length > 2000 ? '...[truncated]' : '');
+  } catch {
+    return '[unserializable body]';
+  }
+};
+
 const extractMessage = (body: any, statusText: string): string => {
   const candidate =
     body?.message ||
@@ -134,9 +156,27 @@ export class Cars24ApiService implements ICars24ApiService {
     const sanitize = (message: string): string =>
       config.xBasicA ? message.split(config.xBasicA).join('[REDACTED]') : message;
 
+    logger.info('Cars24 vehicle-number lookup outgoing request', {
+      fileName: 'cars24Api.service.ts',
+      methodName: 'fetchVehicleDetails',
+      method: 'GET',
+      url,
+      registrationNumberInput: registrationNumber,
+      registrationNumberNormalized: normalized,
+      yearMonth: config.yearMonth || undefined,
+      headers: redactHeaders(headers, config.xBasicA),
+      xBasicAConfigured: Boolean(config.xBasicA),
+      timeoutMs,
+      maxAttempts,
+      retryDelayMs,
+      environment: process.env.NODE_ENV,
+      isRender: Boolean(process.env.RENDER),
+    });
+
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const startedAt = Date.now();
       try {
         const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
         let body: Cars24VehicleNumberResponse | Cars24ErrorResponse | null = null;
@@ -146,6 +186,20 @@ export class Cars24ApiService implements ICars24ApiService {
         } catch {
           parseFailed = true;
         }
+        const durationMs = Date.now() - startedAt;
+
+        logger.info('Cars24 vehicle-number lookup response', {
+          fileName: 'cars24Api.service.ts',
+          methodName: 'fetchVehicleDetails',
+          url,
+          attempt,
+          status: response.status,
+          statusText: response.statusText,
+          ok: response.ok,
+          parseFailed,
+          durationMs,
+          bodyPreview: previewBody(body, config.xBasicA),
+        });
 
         const message = sanitize(extractMessage(body, response.statusText));
 
@@ -199,6 +253,8 @@ export class Cars24ApiService implements ICars24ApiService {
             providerMessage: apiError.message,
             url,
             attempt,
+            durationMs: Date.now() - startedAt,
+            headers: redactHeaders(headers, config.xBasicA),
           });
           throw apiError;
         }
