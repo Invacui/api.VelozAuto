@@ -10,6 +10,7 @@ import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken';
 import { AppError } from '../utils/AppError';
+import { VehicleLookupError } from '../interfaces/vehicleLookup.interface';
 import { errorResponse } from '../utils/apiResponse';
 import logger from '../logger/index';
 
@@ -27,6 +28,11 @@ export const errorHandler = (
     url: req.originalUrl,
     method: req.method,
   });
+
+  if (err instanceof VehicleLookupError) {
+    errorResponse(res, err.message, err.statusCode, err.code);
+    return;
+  }
 
   // ---- AppError ----
   if (err instanceof AppError) {

@@ -57,7 +57,8 @@ export const createSellRequest = async (data: Record<string, any>, userId?: stri
 
   if (created.email) {
     void sendEmail(created.email, TEMPLATE_NAME.SELL_REQUEST_RECEIVED, {
-      name: created.name,
+      username: created.name,
+      vehicleName: vehicleLabel,
       requestId: String(created._id),
     });
   }
@@ -179,10 +180,13 @@ export const updateSellRequest = async (
 
   const updated = await sellRequestDao.updateWithOps(id, ops);
 
-  // Offer notification
+  const offerVehicleLabel =
+    `${existing.brandName || ''} ${existing.model || ''}`.trim() || existing.category || 'Vehicle';
+
   if (rest.offerPrice && rest.status === 'OFFER_MADE' && existing.email) {
     void sendEmail(existing.email, TEMPLATE_NAME.SELL_OFFER_MADE, {
-      name: existing.name,
+      username: existing.name,
+      vehicleName: offerVehicleLabel,
       offerPrice: rest.offerPrice,
       requestId: id,
     });
@@ -218,6 +222,8 @@ export const convertToVehicle = async (
   if (!brandId) throw new AppError('A brand is required to create a listing.', 422);
   const brand = await brandDao.findById(brandId);
   if (!brand) throw new AppError('Brand not found.', 404);
+
+  const vehicleLabel = `${brand.name} ${request.model || ''}`.trim() || request.category || 'Vehicle';
 
   const slugBase = [brand.name, request.model, request.variant, overrides.locationCity || request.city]
     .filter(Boolean)
@@ -299,7 +305,8 @@ export const convertToVehicle = async (
 
   if (request.email) {
     void sendEmail(request.email, TEMPLATE_NAME.SELL_LISTED, {
-      name: request.name,
+      username: request.name,
+      vehicleName: vehicleLabel,
       requestId: id,
     });
   }

@@ -53,6 +53,10 @@
       "description": "Generic image upload"
     },
     {
+      "name": "Vehicle Lookup",
+      "description": "Vehicle-number details lookup via ACL provider"
+    },
+    {
       "name": "Sitemap",
       "description": "SEO sitemap"
     }
@@ -9374,6 +9378,82 @@
         }
       }
     },
+    "/api/v1/vehicle-lookup/number/:registrationNumber": {
+      "get": {
+        "tags": [
+          "Vehicle Lookup"
+        ],
+        "summary": "Fetch vehicle details by registration number via ACL provider (public)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Indian registration number, e.g. DL2CBF6137",
+            "example": "DL2CBF6137"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Vehicle details fetched successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VehicleNumberDetails"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sitemap.xml": {
       "get": {
         "tags": [
@@ -12583,6 +12663,263 @@
           },
           "adminNotes": {
             "type": "string"
+          }
+        }
+      },
+      "VehicleNumberDetails": {
+        "type": "object",
+        "properties": {
+          "plate_number": {
+            "type": "string"
+          },
+          "registered_location": {
+            "type": "string",
+            "nullable": true
+          },
+          "pollution_certificate_expiry": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "unladen_weight": {
+            "nullable": true
+          },
+          "make_model_variant": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "make_code_id": {
+                "type": "integer",
+                "nullable": true
+              },
+              "model_code_id": {
+                "type": "integer",
+                "nullable": true
+              },
+              "variant_code_id": {
+                "type": "integer",
+                "nullable": true
+              },
+              "make_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "model_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "variant_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "fuel_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "gearbox_name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "is_hypothecated": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "financier_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_segment": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuel_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuel_description_raw": {
+            "type": "string",
+            "nullable": true
+          },
+          "initial_registration_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "exterior_color": {
+            "type": "string",
+            "nullable": true
+          },
+          "emission_norms_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "engine_identifier": {
+            "type": "string",
+            "nullable": true
+          },
+          "chassis_identifier": {
+            "type": "string",
+            "nullable": true
+          },
+          "full_chassis_identifier": {
+            "type": "string",
+            "nullable": true
+          },
+          "insurer_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "insurance_expiry_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_noc_issued": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "manufacture_month_year": {
+            "type": "string",
+            "nullable": true
+          },
+          "fitness_expiry_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "road_tax_expiry_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_class_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "model_image_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "seating_capacity": {
+            "type": "integer",
+            "nullable": true
+          },
+          "insurance_policy_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_commercial_vehicle": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "is_commercial_franchise_region": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "record_updated_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "make_summary": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "make_code_id": {
+                "type": "integer",
+                "nullable": true
+              },
+              "make_name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "model_summary": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "body_style": {
+                "type": "string",
+                "nullable": true
+              },
+              "model_code_id": {
+                "type": "integer",
+                "nullable": true
+              },
+              "model_name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "model_year_summary": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "year_identifier": {
+                "type": "integer",
+                "nullable": true
+              },
+              "model_year": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "registration_year": {
+            "type": "string",
+            "nullable": true
+          },
+          "registration_authority": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "state_identifier": {
+                "type": "integer",
+                "nullable": true
+              },
+              "state_short_code": {
+                "type": "string",
+                "nullable": true
+              },
+              "state_label": {
+                "type": "string",
+                "nullable": true
+              },
+              "rto_identifier": {
+                "type": "integer",
+                "nullable": true
+              },
+              "rto_short_code": {
+                "type": "string",
+                "nullable": true
+              },
+              "city_identifier": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "certificate_model_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_full_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_masked_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_vehicle_class": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_sequence_number": {
+            "type": "string",
+            "nullable": true
           }
         }
       }

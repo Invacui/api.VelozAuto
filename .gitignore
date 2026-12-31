@@ -7,3 +7,4 @@ environment/*.env
 .env
 *.tsbuildinfo
 coverage/
+environment/development.env

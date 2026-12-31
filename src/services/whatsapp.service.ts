@@ -1,7 +1,6 @@
 /**
  * @file whatsapp.service.ts
- * @description WhatsApp delivery through Meta WhatsApp Cloud API (official). Uses approved message templates
- *              when configured and logs to the console when no credentials are set.
+ * @description WhatsApp delivery through Meta WhatsApp Cloud API (official). Uses approved message templates.
  * @module Services
  * @author VehicleMarket Backend
  */
@@ -11,15 +10,18 @@ import envConfig from '../config/environment';
 import logger from '../logger/index';
 import { enforceWhatsAppStopLoss } from './whatsappQuota.service';
 
-interface SendWhatsAppOptions {
-  to: string;
-  text: string;
-  templateId?: string;
-  templateName?: string;
-  templateLanguageCode?: string;
-  templateVariables?: Record<string, string>;
-  idempotencyKey?: string;
-  metadata?: Record<string, string>;
+export class WhatsAppDeliveryError extends Error {
+  readonly code: string;
+  readonly type?: string;
+  readonly statusCode: number;
+
+  constructor(code: string, message: string, type?: string, statusCode = 502) {
+    super(message);
+    this.name = 'WhatsAppDeliveryError';
+    this.code = code;
+    this.type = type;
+    this.statusCode = statusCode;
+  }
 }
 
 export const toE164 = (phone: string): string => {
@@ -47,7 +49,7 @@ const getMetaConfig = () => {
     accessToken: zavu.apiKey,
     phoneNumberId: zavu.senderId,
     version: 'v21.0',
-    otpTemplateName: zavu.phoneOtpTemplateId || 'otp',
+    otpTemplateName: zavu.phoneOtpTemplateId || 'veloz_auth',
     otpTemplateLanguage: 'en_US',
     requestAckTemplateName: zavu.requestAckTemplateId || '',
   };
@@ -69,91 +71,92 @@ const sendViaMetaCloudApi = async (
     templateName?: string;
     templateLanguageCode?: string;
     templateVariables?: Record<string, string>;
-    text?: string;
+    buttonParameter?: string;
   }
-): Promise<boolean> => {
+): Promise<string> => {
   const cfg = getMetaConfig();
   const recipient = toE164(to);
 
   if (!recipient) {
-    logger.warn('WhatsApp message skipped: invalid recipient phone', {
-      fileName: 'whatsapp.service.ts',
-      methodName: 'sendWhatsApp',
-    });
-    return false;
+    throw new WhatsAppDeliveryError('INVALID_RECIPIENT', 'Invalid recipient mobile number.', undefined, 400);
   }
 
-  // Enforce monthly stop-loss cap (set to 900) before sending via API
+  if (envConfig.isTest()) {
+    console.log('[whatsapp:stub] triggered (test env)', {
+      to: recipient,
+      templateName: options.templateName,
+      templateVariables: options.templateVariables,
+    });
+    return 'stub-message-id';
+  }
+
   const allowedByQuota = await enforceWhatsAppStopLoss();
   if (!allowedByQuota) {
-    logger.warn('WhatsApp message blocked by monthly quota stop-loss', {
-      fileName: 'whatsapp.service.ts',
-      methodName: 'sendWhatsApp',
-      recipientMasked: recipient.replace(/(\+\d{2})\d+(\d{4})/, '$1****$2'),
-    });
-    return false;
+    throw new WhatsAppDeliveryError(
+      'WHATSAPP_QUOTA_EXCEEDED',
+      'WhatsApp monthly quota limit reached. Please try again later.',
+      undefined,
+      429,
+    );
   }
 
   if (!cfg.accessToken || !cfg.phoneNumberId) {
-    const templateName = options.templateName || cfg.otpTemplateName;
-    logger.info(`[whatsapp:stub] ${templateName ? `template ${templateName}` : 'text'} -> ${recipient}`, {
-      fileName: 'whatsapp.service.ts',
-      methodName: 'sendWhatsApp',
-      text: options.text,
-      templateId: templateName,
-      templateVariables: options.templateVariables,
-    });
-    return false;
+    throw new WhatsAppDeliveryError(
+      'WHATSAPP_NOT_CONFIGURED',
+      'WhatsApp credentials are not configured (WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID).',
+      undefined,
+      503,
+    );
+  }
+
+  if (!options.templateName) {
+    throw new WhatsAppDeliveryError('WHATSAPP_TEMPLATE_MISSING', 'WhatsApp message template is not configured.', undefined, 503);
   }
 
   const phoneNumberId = cfg.phoneNumberId;
   const accessToken = cfg.accessToken;
   const version = cfg.version || 'v21.0';
 
-  const payload: any = {
+  const components: any[] = [];
+  const values = Object.values(options.templateVariables || {}).map((v) => normalizeTemplateValue(String(v)));
+  if (values.length > 0) {
+    components.push({
+      type: 'body',
+      parameters: values.map((text) => ({ type: 'text', text })),
+    });
+  }
+  if (options.buttonParameter) {
+    components.push({
+      type: 'button',
+      sub_type: 'url',
+      index: '0',
+      parameters: [{ type: 'text', text: normalizeTemplateValue(options.buttonParameter) }],
+    });
+  }
+
+  const payload = {
     messaging_product: 'whatsapp',
     to: recipient.replace('+', ''),
-  };
-
-  if (options.templateName) {
-    const components: any[] = [];
-    const vars = options.templateVariables || {};
-    const values = Object.values(vars).map((v) => normalizeTemplateValue(String(v)));
-    if (values.length > 0) {
-      components.push({
-        type: 'body',
-        parameters: values.map((text) => ({ type: 'text', text })),
-      });
-    }
-    payload.type = 'template';
-    payload.template = {
+    type: 'template',
+    template: {
       name: options.templateName,
       language: {
         code: options.templateLanguageCode || cfg.otpTemplateLanguage || 'en_US',
       },
       ...(components.length > 0 ? { components } : {}),
-    };
-  } else if (options.text) {
-    payload.type = 'text';
-    payload.text = { body: options.text };
-  } else {
-    logger.warn('WhatsApp message skipped: no content provided', {
-      fileName: 'whatsapp.service.ts',
-      methodName: 'sendWhatsApp',
-    });
-    return false;
-  }
+    },
+  };
 
   const data = JSON.stringify(payload);
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const req = https.request(
       {
         hostname: 'graph.facebook.com',
         path: `/${version}/${phoneNumberId}/messages`,
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(data),
         },
@@ -164,34 +167,70 @@ const sendViaMetaCloudApi = async (
           responseBody += chunk;
         });
         res.on('end', () => {
+          let parsed: any = null;
+          try {
+            parsed = JSON.parse(responseBody);
+          } catch {
+            parsed = null;
+          }
+
           if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+            const messageId = parsed?.messages?.[0]?.id;
+            if (!messageId) {
+              reject(
+                new WhatsAppDeliveryError(
+                  'META_MISSING_MESSAGE_ID',
+                  `Meta WhatsApp API accepted the request but returned no message ID: ${responseBody}`,
+                  undefined,
+                  502,
+                ),
+              );
+              return;
+            }
             logger.info(`WhatsApp message sent -> ${recipient}`, {
               fileName: 'whatsapp.service.ts',
-              methodName: 'sendWhatsApp',
+              methodName: 'sendWhatsAppOtp',
               templateId: options.templateName,
+              messageId,
             });
-            resolve(true);
-          } else {
-            logger.error('Failed to send WhatsApp message', {
-              fileName: 'whatsapp.service.ts',
-              methodName: 'sendWhatsApp',
-              error: responseBody || `HTTP ${res.statusCode}`,
-              templateId: options.templateName,
-            });
-            resolve(false);
+            resolve(String(messageId));
+            return;
           }
+
+          const metaError = parsed?.error;
+          const code = String(metaError?.code ?? res.statusCode ?? 'META_UNKNOWN');
+          const type = metaError?.type ? String(metaError.type) : undefined;
+          const details = metaError?.error_data?.details ? String(metaError.error_data.details) : '';
+          const metaMessage = String(metaError?.message || responseBody || `HTTP ${res.statusCode}`) + (details ? ` (${details})` : '');
+          const message = `Meta WhatsApp API rejected the request (code ${code}${type ? `, ${type}` : ''}): ${metaMessage}`;
+          console.error('[whatsapp] send failed', {
+            to: recipient,
+            templateName: options.templateName,
+            statusCode: res.statusCode,
+            code,
+            type,
+            message: metaMessage,
+          });
+          logger.error('Failed to send WhatsApp message', {
+            fileName: 'whatsapp.service.ts',
+            methodName: 'sendWhatsAppOtp',
+            error: message,
+            templateId: options.templateName,
+          });
+          reject(new WhatsAppDeliveryError(code, message, type, 502));
         });
-      }
+      },
     );
 
     req.on('error', (err: any) => {
+      const message = `Meta WhatsApp API request failed: ${err?.message || String(err)}`;
+      console.error('[whatsapp] request error', { to: recipient, error: message });
       logger.error('Failed to send WhatsApp message', {
         fileName: 'whatsapp.service.ts',
-        methodName: 'sendWhatsApp',
-        error: err?.message || String(err),
-        templateId: options.templateName,
+        methodName: 'sendWhatsAppOtp',
+        error: message,
       });
-      resolve(false);
+      reject(new WhatsAppDeliveryError('WHATSAPP_NETWORK_ERROR', message, undefined, 502));
     });
 
     req.write(data);
@@ -199,45 +238,28 @@ const sendViaMetaCloudApi = async (
   });
 };
 
-const sendWhatsApp = async ({
-  to,
-  text,
-  templateId,
-  templateName,
-  templateLanguageCode,
-  templateVariables,
-  idempotencyKey,
-  metadata,
-}: SendWhatsAppOptions): Promise<boolean> => {
-  const cfg = getMetaConfig();
-  const template = templateName || templateId || cfg.otpTemplateName || cfg.requestAckTemplateName;
-
-  return sendViaMetaCloudApi(to, {
-    templateName: template || undefined,
-    templateLanguageCode,
-    templateVariables,
-    text,
-  });
-};
-
 export const sendWhatsAppOtp = async ({
   to,
   code,
-  name,
 }: {
   to: string;
   code: string;
   name?: string;
-}): Promise<boolean> => {
+}): Promise<string> => {
   const cfg = getMetaConfig();
-  const templateName = cfg.otpTemplateName || process.env.WHATSAPP_OTP_TEMPLATE_NAME || process.env.META_WHATSAPP_OTP_TEMPLATE || 'otp';
-  const greeting = name ? `Hi ${name}, ` : '';
+  const templateName =
+    cfg.otpTemplateName ||
+    process.env.WHATSAPP_OTP_TEMPLATE_NAME ||
+    process.env.META_WHATSAPP_OTP_TEMPLATE ||
+    'veloz_auth';
+
+  console.log('[whatsapp] OTP/verification trigger requested', { to, templateName });
 
   return sendViaMetaCloudApi(to, {
     templateName,
     templateLanguageCode: cfg.otpTemplateLanguage || 'en_US',
     templateVariables: { '1': code },
-    text: `${greeting}your Veloz Auto verification code is ${code}. It expires in 5 minutes.`,
+    buttonParameter: code,
   });
 };
 
@@ -245,7 +267,6 @@ export const sendWhatsAppAcknowledgement = async ({
   to,
   name,
   message,
-  reference,
 }: {
   to: string;
   name: string;
@@ -254,12 +275,18 @@ export const sendWhatsAppAcknowledgement = async ({
 }): Promise<void> => {
   const cfg = getMetaConfig();
   const templateName = cfg.requestAckTemplateName || undefined;
-
-  await sendViaMetaCloudApi(to, {
-    templateName,
-    templateVariables: { '1': name, '2': message },
-    text: `Hi ${name}, ${message}`,
-  });
+  try {
+    await sendViaMetaCloudApi(to, {
+      templateName,
+      templateVariables: templateName ? { '1': name, '2': message } : undefined,
+    });
+  } catch (err) {
+    logger.warn('WhatsApp acknowledgement skipped', {
+      fileName: 'whatsapp.service.ts',
+      methodName: 'sendWhatsAppAcknowledgement',
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 };
 
 export default {
@@ -268,4 +295,5 @@ export default {
   sendWhatsAppOtp,
   sendWhatsAppAcknowledgement,
   toE164,
+  WhatsAppDeliveryError,
 };

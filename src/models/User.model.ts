@@ -48,6 +48,7 @@ const UserSchema = new Schema<IUser>(
     phone: {
       type: String,
       sparse: true,
+      unique: true,
       trim: true,
       index: true,
       validate: {

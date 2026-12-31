@@ -31,4 +31,9 @@ router.get('/notifications', requireRole('ADMIN'), adminController.listNotificat
 router.patch('/notifications/:id/read', requireRole('ADMIN'), validate({ params: notificationIdParamSchema }), adminController.markNotificationRead);
 router.patch('/notifications/read-all', requireRole('ADMIN'), adminController.markAllNotificationsRead);
 
+router.get('/email-templates', requireRole('ADMIN'), adminController.listEmailTemplates);
+router.post('/email-templates/publish-all', requireRole('ADMIN'), adminController.publishAllTemplates);
+router.post('/email-templates/:identifier/sync', requireRole('ADMIN'), adminController.syncTemplateById);
+router.post('/email-templates/:identifier/publish', requireRole('ADMIN'), adminController.publishEmailTemplateById);
+
 export default router;

@@ -16,6 +16,7 @@ import chatRoutes from './chat.routes';
 import adminRoutes from './admin.routes';
 import contentRoutes from './content.routes';
 import uploadRoutes from './upload.routes';
+import vehicleLookupRoutes from './vehicleLookup.routes';
 
 const router = Router();
 
@@ -29,5 +30,6 @@ router.use('/chat', chatRoutes);
 router.use('/admin', adminRoutes);
 router.use('/content', contentRoutes);
 router.use('/uploads', uploadRoutes);
+router.use('/vehicle-lookup', vehicleLookupRoutes);
 
 export default router;

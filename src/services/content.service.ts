@@ -16,6 +16,8 @@ import { AppError } from '../utils/AppError';
 import { PaginationParams } from '../interfaces/request.interface';
 import { createAdminNotification } from './notification.service';
 import { sendWhatsAppAcknowledgement } from './whatsapp.service';
+import { sendEmail } from './email.service';
+import { TEMPLATE_NAME } from '../constants/emailConstants';
 
 // =====================
 // Banners
@@ -148,6 +150,13 @@ export const createContact = async (data: Record<string, any>) => {
       name: contact.name,
       message: `we received your message${subject}. Our team will get back to you shortly.`,
       reference: `contact:${contact._id}`,
+    });
+  }
+
+  if (contact.email) {
+    void sendEmail(contact.email, TEMPLATE_NAME.CONTACT_ACK, {
+      name: contact.name,
+      subject: contact.subject || 'Your enquiry',
     });
   }
 

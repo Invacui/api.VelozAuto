@@ -16,7 +16,7 @@ import * as cache from '../shared/lib/redis.lib';
 import envConfig from '../config/environment';
 import logger from '../logger/index';
 import { sendEmail } from './email.service';
-import { sendWhatsAppOtp, isWhatsAppOtpConfigured } from './whatsapp.service';
+import { sendWhatsAppOtp, isWhatsAppOtpConfigured, WhatsAppDeliveryError } from './whatsapp.service';
 import { TEMPLATE_NAME } from '../constants/emailConstants';
 import { storageService } from '../shared/lib/storage.lib';
 import { STORAGE_PATHS, buildStoragePath, generateFileName } from '../constants/storagePaths';
@@ -111,21 +111,22 @@ export const register = async (
   name: string,
   email: string,
   password: string,
-  phone?: string
+  phone: string
 ): Promise<AuthResult> => {
   const methodName = 'register';
   const normalizedEmail = email.toLowerCase().trim();
-  const normalizedPhone = phone ? normalizePhone(phone) : undefined;
+  const normalizedPhone = normalizePhone(phone);
+  if (!isValidIndianPhone(normalizedPhone)) {
+    throw new AppError('Enter a valid 10-digit Indian mobile number.', 400);
+  }
 
   const existing = await userDao.findByEmail(normalizedEmail);
   if (existing) {
     throw new AppError('A user with this email already exists.', 409);
   }
-  if (normalizedPhone) {
-    const existingPhone = await userDao.findByPhone(normalizedPhone);
-    if (existingPhone) {
-      throw new AppError('A user with this phone number already exists.', 409);
-    }
+  const existingPhone = await userDao.findByPhone(normalizedPhone);
+  if (existingPhone) {
+    throw new AppError('A user with this phone number already exists.', 409);
   }
 
   const user = await userDao.create({
@@ -259,19 +260,47 @@ export const sendPhoneOtp = async (
     throw new AppError('This phone number is already in use.', 409);
   }
 
-  if (requestedPhone !== user.phone) {
-    await userDao.updateById(userId, { phone: requestedPhone, phoneVerified: false });
-  }
-
   if (await cache.get(otpCooldownKey(userId))) {
     throw new AppError('Please wait before requesting another code.', 429);
   }
 
-  if (envConfig.isProduction() && !isWhatsAppOtpConfigured()) {
-    throw new AppError('WhatsApp verification is not configured.', 503);
+  if (!envConfig.isTest() && !isWhatsAppOtpConfigured()) {
+    throw new AppError(
+      'WhatsApp verification is not configured (WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID).',
+      503,
+    );
   }
 
+  console.log('[phone-verification] trigger requested', {
+    userId,
+    phone: requestedPhone,
+  });
+
   const code = generateOtp();
+  let messageId: string;
+  try {
+    messageId = await sendWhatsAppOtp({
+      to: requestedPhone,
+      code,
+      name: user.name,
+    });
+  } catch (err) {
+    if (err instanceof WhatsAppDeliveryError) {
+      logger.error('Phone OTP delivery failed', {
+        fileName: 'auth.service.ts',
+        methodName: 'sendPhoneOtp',
+        code: err.code,
+        error: err.message,
+      });
+      throw new AppError(err.message, err.statusCode);
+    }
+    throw new AppError('Could not send the verification code. Please try again.', 502);
+  }
+
+  if (requestedPhone !== user.phone) {
+    await userDao.updateById(userId, { phone: requestedPhone, phoneVerified: false });
+  }
+
   const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
   const record: PhoneOtpRecord = {
     phone: requestedPhone,
@@ -283,23 +312,18 @@ export const sendPhoneOtp = async (
   await cache.setJson(otpKey(userId), record, OTP_TTL_SECONDS);
   await cache.set(otpCooldownKey(userId), '1', OTP_RESEND_COOLDOWN_SECONDS);
 
-  const delivered = await sendWhatsAppOtp({
-    to: requestedPhone,
-    code,
-    name: user.name,
+  console.log('[phone-verification] trigger result', {
+    userId,
+    phone: requestedPhone,
+    messageId,
+    ...(envConfig.isDevelopment() ? { otp: code } : {}),
   });
-
-  if (!delivered && envConfig.isProduction()) {
-    await cache.del(otpCooldownKey(userId));
-    await cache.del(otpKey(userId));
-    throw new AppError('Could not send the verification code. Please try again.', 502);
-  }
 
   return {
     phone: requestedPhone,
-    sent: delivered,
+    sent: true,
     alreadyVerified: false,
-    ...(!delivered && (envConfig.isDevelopment() || envConfig.isTest()) ? { devCode: code } : {}),
+    ...(envConfig.isTest() ? { devCode: code } : {}),
   };
 };
 
@@ -404,7 +428,11 @@ export const forgotPassword = async (email: string): Promise<void> => {
 
   const { frontendUrl } = envConfig.getServerConfig();
   const resetLink = `${frontendUrl}/reset-password?token=${token}&email=${encodeURIComponent(user.email)}`;
-  await sendEmail(user.email, TEMPLATE_NAME.PASSWORD_RESET, { username: user.name, resetLink }).catch(() => {});
+  await sendEmail(user.email, TEMPLATE_NAME.PASSWORD_RESET, {
+    username: user.name,
+    resetlink: resetLink,
+    expiryhours: 1,
+  }).catch(() => {});
 };
 
 export const resetPassword = async (
@@ -437,7 +465,11 @@ export const issueEmailVerification = async (user: { id?: string; _id?: any; ema
   await cache.set(`email_verify:${token}`, userId, 24 * 60 * 60);
   const { frontendUrl } = envConfig.getServerConfig();
   const verifyLink = `${frontendUrl}/verify-email?token=${token}`;
-  await sendEmail(user.email, TEMPLATE_NAME.WELCOME, { username: user.name, verifyLink }).catch(() => {});
+  await sendEmail(user.email, TEMPLATE_NAME.EMAIL_VERIFICATION, {
+    username: user.name,
+    verificationlink: verifyLink,
+    expiryhours: 24,
+  }).catch(() => {});
 };
 
 export const verifyEmail = async (token: string): Promise<AuthResult['user']> => {
@@ -448,6 +480,7 @@ export const verifyEmail = async (token: string): Promise<AuthResult['user']> =>
   const user = await userDao.updateById(userId, { emailVerified: true });
   if (!user) throw new AppError('User not found.', 404);
   await cache.del(`email_verify:${token}`);
+  await sendEmail(user.email, TEMPLATE_NAME.WELCOME, { username: user.name }).catch(() => {});
   return toPublicUser(user);
 };
 
@@ -470,14 +503,13 @@ export const getProfile = async (userId: string) => {
 
 export const updateProfile = async (
   userId: string,
-  data: { name?: string; phone?: string; profileImage?: string }
+  data: { name?: string; email?: string; phone?: string; profileImage?: string }
 ) => {
   const updates: Record<string, any> = { ...data };
+  const current = await userDao.findById(userId);
+  if (!current) throw new AppError('User not found.', 404);
 
   if (data.phone) {
-    const current = await userDao.findById(userId);
-    if (!current) throw new AppError('User not found.', 404);
-
     const phone = normalizePhone(data.phone);
     if (!isValidIndianPhone(phone)) {
       throw new AppError('Enter a valid 10-digit Indian mobile number.', 400);
@@ -494,7 +526,25 @@ export const updateProfile = async (
     }
   }
 
+  let emailChanged = false;
+  if (data.email) {
+    const email = data.email.toLowerCase().trim();
+    const existing = await userDao.findByEmail(email);
+    if (existing && String(existing._id) !== userId) {
+      throw new AppError('This email address is already in use.', 409);
+    }
+    updates.email = email;
+    if (email !== current.email) {
+      updates.emailVerified = false;
+      emailChanged = true;
+    }
+  }
+
   const updated = await userDao.updateById(userId, updates);
+  if (!updated) throw new AppError('User not found.', 404);
+  if (emailChanged) {
+    await issueEmailVerification(updated);
+  }
   return toPublicUser(updated);
 };
 

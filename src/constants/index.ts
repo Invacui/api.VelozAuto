@@ -9,3 +9,4 @@ export * from './india';
 export * from './vehicleEnums';
 export * from './storagePaths';
 export * from './emailConstants';
+export * from './cars24.constants';

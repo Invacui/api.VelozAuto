@@ -23,15 +23,18 @@ const OID = '507f1f77bcf86cd799439011';
 
 describe('auth.validator', () => {
   it('accepts a valid registration', () => {
-    const { error } = registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'Secret12' });
+    const { error } = registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'Secret12', phone: '9876543210' });
     expect(error).toBeUndefined();
   });
+  it('requires a phone number', () => {
+    expect(registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'Secret12' }).error).toBeDefined();
+  });
   it('requires a password with a letter and a number', () => {
-    expect(registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'password' }).error).toBeDefined();
-    expect(registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: '12345678' }).error).toBeDefined();
+    expect(registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'password', phone: '9876543210' }).error).toBeDefined();
+    expect(registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: '12345678', phone: '9876543210' }).error).toBeDefined();
   });
   it('rejects unknown fields', () => {
-    const { error } = registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'Secret12', isAdmin: true });
+    const { error } = registerSchema.validate({ name: 'Asha', email: 'a@x.com', password: 'Secret12', phone: '9876543210', isAdmin: true });
     expect(error).toBeDefined();
   });
   it('reset-password requires token, email and password', () => {

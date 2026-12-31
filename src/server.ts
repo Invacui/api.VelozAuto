@@ -13,12 +13,22 @@ import envConfig from './config/environment';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { initCache, checkRedisConnection } from './config/redis';
 import { initializeSocket } from './socket/index';
+import { seedEmailTemplates } from './services/emailTemplate.service';
 import logger from './logger/index';
 
 const { port, environment } = envConfig.getServerConfig();
 
 const bootstrap = async (): Promise<void> => {
   await connectDatabase();
+  try {
+    await seedEmailTemplates();
+  } catch (err: any) {
+    logger.error('Failed to seed email templates', {
+      fileName: 'server.ts',
+      methodName: 'bootstrap',
+      error: err.message,
+    });
+  }
   await initCache();
 
   const redisOk = await checkRedisConnection();

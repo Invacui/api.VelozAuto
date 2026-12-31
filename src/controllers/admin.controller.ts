@@ -11,6 +11,12 @@ import { successResponse, buildPagination } from '../utils/apiResponse';
 import { AuthenticatedRequest } from '../types';
 import * as adminService from '../services/admin.service';
 import * as notificationService from '../services/notification.service';
+import EmailTemplate from '../models/EmailTemplate.model';
+import {
+  publishEmailTemplate,
+  publishAllEmailTemplates,
+  syncEmailTemplate,
+} from '../services/emailTemplate.service';
 
 export const dashboard = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const data = await adminService.getDashboard(req.user!);
@@ -60,7 +66,31 @@ export const markAllNotificationsRead = asyncHandler(async (_req: AuthenticatedR
   successResponse(res, {}, 'All notifications marked read');
 });
 
+export const listEmailTemplates = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+  const templates = await EmailTemplate.find({}).sort({ name: 1 });
+  successResponse(res, templates, 'Email templates fetched');
+});
+
+export const publishEmailTemplateById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const template = await publishEmailTemplate(req.params.identifier);
+  successResponse(res, template, 'Email template published');
+});
+
+export const publishAllTemplates = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+  const templates = await publishAllEmailTemplates();
+  successResponse(res, templates, `${templates.length} email templates published`);
+});
+
+export const syncTemplateById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const template = await syncEmailTemplate(req.params.identifier);
+  successResponse(res, template, 'Email template synced');
+});
+
 export default {
+  listEmailTemplates,
+  syncTemplateById,
+  publishEmailTemplateById,
+  publishAllTemplates,
   dashboard,
   listUsers,
   getUser,

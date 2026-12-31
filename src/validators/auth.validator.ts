@@ -19,7 +19,7 @@ export const registerSchema = Joi.object({
     .messages({
       'string.pattern.base': 'password must contain at least one letter and one number',
     }),
-  phone: phoneSchema.optional(),
+  phone: phoneSchema.required(),
 });
 
 export const loginSchema = Joi.object({
@@ -68,6 +68,7 @@ export const resetPasswordSchema = Joi.object({
 
 export const updateProfileSchema = Joi.object({
   name: Joi.string().min(2).max(120).optional(),
+  email: Joi.string().email().lowercase().trim().optional(),
   phone: phoneSchema.optional(),
   profileImage: Joi.string().max(500).optional().allow('', null),
 }).min(1);

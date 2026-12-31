@@ -421,6 +421,13 @@ paths[`${API}/uploads`] = { post: {
   responses: { 200: okWrap({ type: 'object', properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'array', items: ref('UploadedFile') } } }), ...E(400, 429, 500) },
 }};
 
+// ===== Vehicle lookup (ACL) =====
+paths[`${API}/vehicle-lookup/number/:registrationNumber`] = { get: {
+  tags: ['Vehicle Lookup'], summary: 'Fetch vehicle details by registration number via ACL provider (public)', security: publicReq,
+  parameters: [param('registrationNumber', 'path', { required: true, schema: { type: 'string' }, description: 'Indian registration number, e.g. DL2CBF6137', example: 'DL2CBF6137' })],
+  responses: { 200: ok('VehicleNumberDetails', { message: 'Vehicle details fetched successfully' }), ...E(400, 404, 500) },
+}};
+
 // ===== Sitemap (root-mounted) =====
 paths['/sitemap.xml'] = { get: {
   tags: ['Sitemap'], summary: 'XML sitemap of vehicles + static pages', security: publicReq,
@@ -643,6 +650,21 @@ const schemas = {
   Contact: { type: 'object', properties: { _id: ID, name: str, email: str, phone: NullableStr, subject: str, message: str, status: { type: 'string', enum: ['NEW','IN_PROGRESS','RESOLVED'] }, adminNotes: NullableStr, createdAt: date } },
   ContactInput: { type: 'object', required: ['name','email','subject','message'], properties: { name: str, email: { type: 'string', format: 'email' }, phone: str, subject: str, message: str } },
   ContactUpdateInput: { type: 'object', properties: { status: { type: 'string', enum: ['NEW','IN_PROGRESS','RESOLVED'] }, adminNotes: str } },
+
+  VehicleNumberDetails: { type: 'object', properties: {
+    plate_number: str, registered_location: NullableStr, pollution_certificate_expiry: NullableStr, certificate_status: NullableStr, unladen_weight: { nullable: true },
+    make_model_variant: { type: 'object', nullable: true, properties: { make_code_id: { type: 'integer', nullable: true }, model_code_id: { type: 'integer', nullable: true }, variant_code_id: { type: 'integer', nullable: true }, make_name: NullableStr, model_name: NullableStr, variant_name: NullableStr, fuel_name: NullableStr, gearbox_name: NullableStr } },
+    is_hypothecated: { type: 'boolean', nullable: true }, financier_name: NullableStr, vehicle_segment: NullableStr, fuel_label: NullableStr, fuel_description_raw: NullableStr,
+    initial_registration_date: NullableStr, exterior_color: NullableStr, emission_norms_label: NullableStr, engine_identifier: NullableStr, chassis_identifier: NullableStr, full_chassis_identifier: NullableStr,
+    insurer_name: NullableStr, insurance_expiry_date: NullableStr, is_noc_issued: { type: 'boolean', nullable: true }, manufacture_month_year: NullableStr, fitness_expiry_date: NullableStr, road_tax_expiry_date: NullableStr,
+    vehicle_class_label: NullableStr, model_image_url: NullableStr, seating_capacity: { type: 'integer', nullable: true }, insurance_policy_number: NullableStr,
+    is_commercial_vehicle: { type: 'boolean', nullable: true }, is_commercial_franchise_region: { type: 'boolean', nullable: true }, record_updated_at: NullableStr,
+    make_summary: { type: 'object', nullable: true, properties: { make_code_id: { type: 'integer', nullable: true }, make_name: NullableStr } },
+    model_summary: { type: 'object', nullable: true, properties: { body_style: NullableStr, model_code_id: { type: 'integer', nullable: true }, model_name: NullableStr } },
+    model_year_summary: { type: 'object', nullable: true, properties: { year_identifier: { type: 'integer', nullable: true }, model_year: NullableStr } },
+    registration_year: NullableStr,
+    registration_authority: { type: 'object', nullable: true, properties: { state_identifier: { type: 'integer', nullable: true }, state_short_code: NullableStr, state_label: NullableStr, rto_identifier: { type: 'integer', nullable: true }, rto_short_code: NullableStr, city_identifier: { type: 'integer', nullable: true } } },
+    certificate_model_name: NullableStr, owner_full_name: NullableStr, owner_masked_name: NullableStr, certificate_vehicle_class: NullableStr, owner_sequence_number: NullableStr } },
 };
 
 const spec = {
@@ -664,6 +686,7 @@ const spec = {
     { name: 'Admin', description: 'Dashboard, users, notifications' },
     { name: 'Content', description: 'Banners, testimonials, FAQ, SEO, settings, contacts' },
     { name: 'Uploads', description: 'Generic image upload' },
+    { name: 'Vehicle Lookup', description: 'Vehicle-number details lookup via ACL provider' },
     { name: 'Sitemap', description: 'SEO sitemap' },
   ],
   paths,

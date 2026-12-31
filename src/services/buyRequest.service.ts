@@ -17,6 +17,7 @@ import { sendWhatsAppAcknowledgement } from './whatsapp.service';
 import { createAdminNotification } from './notification.service';
 import { emitToAdmins } from '../socket/index';
 import { TEMPLATE_NAME } from '../constants/emailConstants';
+import envConfig from '../config/environment';
 import logger from '../logger/index';
 
 /** Duplicate guard window: one request per phone+vehicle per 24h. */
@@ -71,8 +72,19 @@ export const createBuyRequest = async (data: Record<string, any>, userId?: strin
 
   if (created.email) {
     void sendEmail(created.email, TEMPLATE_NAME.BUY_REQUEST_RECEIVED, {
-      name: created.name,
-      vehicle: vehicleLabel,
+      username: created.name,
+      vehicleName: vehicleLabel,
+      phone: created.phone,
+      requestId: String(created._id),
+    });
+  }
+
+  const adminEmail = process.env.SUPPORT_EMAIL || envConfig.getAdminConfig().adminEmail;
+  if (adminEmail) {
+    void sendEmail(adminEmail, TEMPLATE_NAME.BUY_REQUEST_ADMIN, {
+      name: 'Team',
+      vehicleName: vehicleLabel,
+      phone: created.phone,
       requestId: String(created._id),
     });
   }

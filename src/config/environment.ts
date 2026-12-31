@@ -36,6 +36,7 @@ class EnvironmentConfig {
     if (result.error) {
       console.warn(`Warning: Could not load ${envFile}: ${result.error.message}`);
     }
+    process.env.NODE_ENV = nodeEnv;
   }
 
   private getEnvironmentFile(nodeEnv: string): string {
@@ -83,6 +84,7 @@ class EnvironmentConfig {
   public getResendConfig() {
     return {
       apiKey: process.env.RESEND_API_KEY || '',
+      templateApiKey: process.env.RESEND_TEMPLATE_API_KEY || process.env.RESEND_API_KEY || '',
       defaultSenderEmail: process.env.RESEND_DEFAULT_SENDER || 'Veloz Auto <noreply@velozauto.in>',
     };
   }
@@ -92,7 +94,7 @@ class EnvironmentConfig {
       apiKey: process.env.ZAVUDEV_API_KEY || process.env.WHATSAPP_TOKEN || process.env.META_WHATSAPP_TOKEN || process.env.CLOUD_API_ACCESS_TOKEN || '',
       senderId: process.env.ZAVUDEV_SENDER_ID || process.env.WHATSAPP_PHONE_NUMBER_ID || process.env.META_WHATSAPP_PHONE_NUMBER_ID || process.env.PHONE_NUMBER_ID || '',
       requestAckTemplateId: process.env.ZAVUDEV_TEMPLATE_REQUEST_ACK || process.env.WHATSAPP_TEMPLATE_REQUEST_ACK || process.env.META_WHATSAPP_TEMPLATE_ACK || '',
-      phoneOtpTemplateId: process.env.ZAVUDEV_TEMPLATE_PHONE_OTP || process.env.WHATSAPP_OTP_TEMPLATE_NAME || process.env.META_WHATSAPP_OTP_TEMPLATE || process.env.OTP_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_NAME || 'otp',
+      phoneOtpTemplateId: process.env.ZAVUDEV_TEMPLATE_PHONE_OTP || process.env.WHATSAPP_OTP_TEMPLATE_NAME || process.env.META_WHATSAPP_OTP_TEMPLATE || process.env.OTP_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_NAME || 'veloz_auth',
     };
   }
 
@@ -104,9 +106,9 @@ class EnvironmentConfig {
     return {
       accessToken: process.env.WHATSAPP_TOKEN || process.env.META_WHATSAPP_TOKEN || process.env.CLOUD_API_ACCESS_TOKEN || process.env.ZAVUDEV_API_KEY || '',
       phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || process.env.META_WHATSAPP_PHONE_NUMBER_ID || process.env.PHONE_NUMBER_ID || process.env.ZAVUDEV_SENDER_ID || '',
-      businessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || process.env.META_WABA_ID || '',
+      businessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || process.env.META_WABA_ID || process.env.WHATSAPP_MESSAGE_ACCOUNT_ID || '',
       version: process.env.WHATSAPP_API_VERSION || process.env.META_GRAPH_API_VERSION || 'v21.0',
-      otpTemplateName: process.env.WHATSAPP_OTP_TEMPLATE_NAME || process.env.META_WHATSAPP_OTP_TEMPLATE || process.env.OTP_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_NAME || process.env.ZAVUDEV_TEMPLATE_PHONE_OTP || 'otp',
+      otpTemplateName: process.env.WHATSAPP_OTP_TEMPLATE_NAME || process.env.META_WHATSAPP_OTP_TEMPLATE || process.env.OTP_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_NAME || process.env.ZAVUDEV_TEMPLATE_PHONE_OTP || 'veloz_auth',
       otpTemplateLanguage: process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE || process.env.META_WHATSAPP_TEMPLATE_LANG || 'en_US',
       requestAckTemplateName: process.env.WHATSAPP_TEMPLATE_REQUEST_ACK || process.env.META_WHATSAPP_TEMPLATE_ACK || process.env.ZAVUDEV_TEMPLATE_REQUEST_ACK || '',
     };
@@ -115,6 +117,18 @@ class EnvironmentConfig {
   public getGoogleConfig() {
     return {
       clientId: process.env.GOOGLE_CLIENT_ID || '',
+    };
+  }
+
+  public getCars24Config() {
+    return {
+      baseUrl: process.env.CARS24_BASE_URL || 'https://vehicle.cars24.team',
+      xBasicA: process.env.CARS24_X_BASIC_A || '',
+      originSource: process.env.CARS24_ORIGIN_SOURCE || 'c2b-website',
+      yearMonth: process.env.CARS24_YEAR_MONTH || '',
+      timeoutMs: parseInt(process.env.CARS24_TIMEOUT_MS || '8000', 10),
+      maxRetries: parseInt(process.env.CARS24_MAX_RETRIES || '2', 10),
+      retryDelayMs: parseInt(process.env.CARS24_RETRY_DELAY_MS || '500', 10),
     };
   }
 

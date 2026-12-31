@@ -84,7 +84,7 @@ describe('Health & docs', () => {
 
 describe('Auth', () => {
   it('registers a new user and returns an access token', async () => {
-    const res = await request(app).post(`${API}/auth/register`).send({ name: 'Asha Rao', email: 'asha@vehiclemarket.in', password: 'Secret12' });
+    const res = await request(app).post(`${API}/auth/register`).send({ name: 'Asha Rao', email: 'asha@vehiclemarket.in', password: 'Secret12', phone: '9876500000' });
     expect(res.status).toBe(201);
     expect(res.body.data.accessToken).toBeDefined();
     userToken = res.body.data.accessToken;
