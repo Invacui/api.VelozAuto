@@ -7,6 +7,7 @@
  * @author VehicleMarket Backend
  */
 
+import crypto from 'crypto';
 import envConfig from '../config/environment';
 import {
   buildCars24VehicleNumberPath,
@@ -75,7 +76,7 @@ const redactHeaders = (headers: Record<string, string>, secret?: string): Record
 
 const previewBody = (body: unknown, secret?: string): string => {
   try {
-    const serialized = JSON.stringify(body);
+    const serialized = typeof body === 'string' ? body : JSON.stringify(body);
     if (!serialized) return '';
     const sanitized = secret ? serialized.split(secret).join('[REDACTED]') : serialized;
     return sanitized.slice(0, 2000) + (sanitized.length > 2000 ? '...[truncated]' : '');
@@ -90,9 +91,28 @@ const extractMessage = (body: any, statusText: string): string => {
     body?.detail?.message ||
     body?.error?.message ||
     body?.error ||
+    (typeof body === 'string' && body.trim() ? body.trim() : undefined) ||
     statusText ||
     'Cars24 API request failed';
   return typeof candidate === 'string' ? candidate.slice(0, 300) : 'Cars24 API request failed';
+};
+
+const credentialFingerprint = (secret?: string): { configured: boolean; length: number; sha256_12?: string } => {
+  if (!secret) return { configured: false, length: 0 };
+  return {
+    configured: true,
+    length: secret.length,
+    sha256_12: crypto.createHash('sha256').update(secret).digest('hex').slice(0, 12),
+  };
+};
+
+const pickResponseHeaders = (headers: Headers): Record<string, string> => {
+  const picked: Record<string, string> = {};
+  for (const key of ['server', 'via', 'cf-ray', 'x-amz-cf-id', 'x-amz-cf-pop', 'x-cache', 'content-type', 'content-length', 'location']) {
+    const value = headers.get(key);
+    if (value) picked[key] = value;
+  }
+  return picked;
 };
 
 export const mapCars24HttpError = (status: number, message: string): Cars24ApiError => {
@@ -165,7 +185,7 @@ export class Cars24ApiService implements ICars24ApiService {
       registrationNumberNormalized: normalized,
       yearMonth: config.yearMonth || undefined,
       headers: redactHeaders(headers, config.xBasicA),
-      xBasicAConfigured: Boolean(config.xBasicA),
+      credential: credentialFingerprint(config.xBasicA),
       timeoutMs,
       maxAttempts,
       retryDelayMs,
@@ -177,16 +197,20 @@ export class Cars24ApiService implements ICars24ApiService {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       const startedAt = Date.now();
+      let responseHeaders: Record<string, string> | undefined;
       try {
         const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
-        let body: Cars24VehicleNumberResponse | Cars24ErrorResponse | null = null;
+        const rawBody = await response.text();
+        let body: Cars24VehicleNumberResponse | Cars24ErrorResponse | string | null = null;
         let parseFailed = false;
         try {
-          body = (await response.json()) as Cars24VehicleNumberResponse | Cars24ErrorResponse;
+          body = rawBody ? (JSON.parse(rawBody) as Cars24VehicleNumberResponse | Cars24ErrorResponse) : null;
         } catch {
           parseFailed = true;
+          body = rawBody;
         }
         const durationMs = Date.now() - startedAt;
+        responseHeaders = pickResponseHeaders(response.headers);
 
         logger.info('Cars24 vehicle-number lookup response', {
           fileName: 'cars24Api.service.ts',
@@ -198,6 +222,7 @@ export class Cars24ApiService implements ICars24ApiService {
           ok: response.ok,
           parseFailed,
           durationMs,
+          responseHeaders,
           bodyPreview: previewBody(body, config.xBasicA),
         });
 
@@ -255,6 +280,8 @@ export class Cars24ApiService implements ICars24ApiService {
             attempt,
             durationMs: Date.now() - startedAt,
             headers: redactHeaders(headers, config.xBasicA),
+            credential: credentialFingerprint(config.xBasicA),
+            responseHeaders,
           });
           throw apiError;
         }
@@ -264,6 +291,7 @@ export class Cars24ApiService implements ICars24ApiService {
           code: apiError.code,
           statusCode: apiError.statusCode,
           attempt,
+          responseHeaders,
         });
         await sleep(retryDelayMs);
       } finally {
