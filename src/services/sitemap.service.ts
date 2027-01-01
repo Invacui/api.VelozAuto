@@ -14,6 +14,8 @@ const STATIC_PAGES: { path: string; priority: string; changefreq: string }[] = [
   { path: '/vehicles', priority: '0.9', changefreq: 'daily' },
   { path: '/sell', priority: '0.9', changefreq: 'weekly' },
   { path: '/emi-calculator', priority: '0.6', changefreq: 'monthly' },
+  { path: '/vehicle-lookup', priority: '0.7', changefreq: 'weekly' },
+  { path: '/challan-check', priority: '0.7', changefreq: 'weekly' },
   { path: '/about', priority: '0.5', changefreq: 'monthly' },
   { path: '/contact', priority: '0.5', changefreq: 'monthly' },
   { path: '/faq', priority: '0.6', changefreq: 'monthly' },

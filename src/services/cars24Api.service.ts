@@ -1,21 +1,17 @@
 /**
  * @file cars24Api.service.ts
- * @description Cars24 provider service inside the ACL. Uses native fetch()
- *              with static frontend-style headers, timeout, structured error
- *              mapping and retries for transient failures.
+ * @description Cars24 ACL client. Calls the internal Python FastAPI ACL (which
+ *              talks to Cars24) instead of calling Cars24 directly. Keeps the
+ *              same public interface + error mapping for the domain bridge.
  * @module Services
  * @author VehicleMarket Backend
  */
 
-import crypto from 'crypto';
 import envConfig from '../config/environment';
 import {
-  buildCars24VehicleNumberPath,
-  CARS24_BASE_URL,
   CARS24_DEFAULT_TIMEOUT_MS,
   CARS24_MAX_RETRIES,
   CARS24_RETRY_DELAY_MS,
-  getCars24Headers,
   normalizeCars24RegistrationNumber,
 } from '../constants/cars24.constants';
 import logger from '../logger/index';
@@ -63,23 +59,11 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-const redactHeaders = (headers: Record<string, string>, secret?: string): Record<string, string> => {
-  const redacted: Record<string, string> = {};
-  for (const [key, value] of Object.entries(headers)) {
-    redacted[key] =
-      key.toLowerCase() === 'x_basic_a' || (secret && value === secret)
-        ? '[REDACTED]'
-        : value;
-  }
-  return redacted;
-};
-
-const previewBody = (body: unknown, secret?: string): string => {
+const previewBody = (body: unknown): string => {
   try {
     const serialized = typeof body === 'string' ? body : JSON.stringify(body);
     if (!serialized) return '';
-    const sanitized = secret ? serialized.split(secret).join('[REDACTED]') : serialized;
-    return sanitized.slice(0, 2000) + (sanitized.length > 2000 ? '...[truncated]' : '');
+    return serialized.slice(0, 2000) + (serialized.length > 2000 ? '...[truncated]' : '');
   } catch {
     return '[unserializable body]';
   }
@@ -89,6 +73,7 @@ const extractMessage = (body: any, statusText: string): string => {
   const candidate =
     body?.message ||
     body?.detail?.message ||
+    body?.detail ||
     body?.error?.message ||
     body?.error ||
     (typeof body === 'string' && body.trim() ? body.trim() : undefined) ||
@@ -97,18 +82,10 @@ const extractMessage = (body: any, statusText: string): string => {
   return typeof candidate === 'string' ? candidate.slice(0, 300) : 'Cars24 API request failed';
 };
 
-const credentialFingerprint = (secret?: string): { configured: boolean; length: number; sha256_12?: string } => {
-  if (!secret) return { configured: false, length: 0 };
-  return {
-    configured: true,
-    length: secret.length,
-    sha256_12: crypto.createHash('sha256').update(secret).digest('hex').slice(0, 12),
-  };
-};
-
-const pickResponseHeaders = (headers: Headers): Record<string, string> => {
+const pickResponseHeaders = (headers?: Headers): Record<string, string> => {
   const picked: Record<string, string> = {};
-  for (const key of ['server', 'via', 'cf-ray', 'x-amz-cf-id', 'x-amz-cf-pop', 'x-cache', 'content-type', 'content-length', 'location']) {
+  if (!headers || typeof headers.get !== 'function') return picked;
+  for (const key of ['content-type', 'content-length', 'server']) {
     const value = headers.get(key);
     if (value) picked[key] = value;
   }
@@ -144,9 +121,9 @@ export class Cars24ApiService implements ICars24ApiService {
     registrationNumber: string
   ): Promise<Cars24VehicleNumberResponse> {
     const config = envConfig.getCars24Config();
-    if (!config.xBasicA) {
+    if (!config.aclBaseUrl) {
       throw new Cars24ApiError(
-        'Cars24 authentication credential is not configured',
+        'Cars24 ACL base URL is not configured',
         503,
         'NOT_CONFIGURED',
         false
@@ -154,12 +131,9 @@ export class Cars24ApiService implements ICars24ApiService {
     }
 
     const normalized = normalizeCars24RegistrationNumber(registrationNumber);
-    const baseUrl = (config.baseUrl || CARS24_BASE_URL).replace(/\/+$/, '');
-    const url = `${baseUrl}${buildCars24VehicleNumberPath(
-      normalized,
-      config.yearMonth || undefined
-    )}`;
-    const headers = getCars24Headers({ xBasicA: config.xBasicA, originSource: config.originSource });
+    const baseUrl = config.aclBaseUrl.replace(/\/+$/, '');
+    const url = `${baseUrl}/api/v1/vehicle-number/${encodeURIComponent(normalized)}`;
+    const headers = { accept: 'application/json' };
     const timeoutMs =
       Number.isFinite(config.timeoutMs) && config.timeoutMs > 0
         ? config.timeoutMs
@@ -173,24 +147,16 @@ export class Cars24ApiService implements ICars24ApiService {
         ? config.retryDelayMs
         : CARS24_RETRY_DELAY_MS;
 
-    const sanitize = (message: string): string =>
-      config.xBasicA ? message.split(config.xBasicA).join('[REDACTED]') : message;
-
-    logger.info('Cars24 vehicle-number lookup outgoing request', {
+    logger.info('Cars24 ACL vehicle-number lookup outgoing request', {
       fileName: 'cars24Api.service.ts',
       methodName: 'fetchVehicleDetails',
       method: 'GET',
       url,
       registrationNumberInput: registrationNumber,
       registrationNumberNormalized: normalized,
-      yearMonth: config.yearMonth || undefined,
-      headers: redactHeaders(headers, config.xBasicA),
-      credential: credentialFingerprint(config.xBasicA),
       timeoutMs,
       maxAttempts,
       retryDelayMs,
-      environment: process.env.NODE_ENV,
-      isRender: Boolean(process.env.RENDER),
     });
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -201,10 +167,10 @@ export class Cars24ApiService implements ICars24ApiService {
       try {
         const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
         const rawBody = await response.text();
-        let body: Cars24VehicleNumberResponse | Cars24ErrorResponse | string | null = null;
+        let body: any = null;
         let parseFailed = false;
         try {
-          body = rawBody ? (JSON.parse(rawBody) as Cars24VehicleNumberResponse | Cars24ErrorResponse) : null;
+          body = rawBody ? JSON.parse(rawBody) : null;
         } catch {
           parseFailed = true;
           body = rawBody;
@@ -212,7 +178,7 @@ export class Cars24ApiService implements ICars24ApiService {
         const durationMs = Date.now() - startedAt;
         responseHeaders = pickResponseHeaders(response.headers);
 
-        logger.info('Cars24 vehicle-number lookup response', {
+        logger.info('Cars24 ACL vehicle-number lookup response', {
           fileName: 'cars24Api.service.ts',
           methodName: 'fetchVehicleDetails',
           url,
@@ -223,46 +189,48 @@ export class Cars24ApiService implements ICars24ApiService {
           parseFailed,
           durationMs,
           responseHeaders,
-          bodyPreview: previewBody(body, config.xBasicA),
+          bodyPreview: previewBody(body),
         });
 
-        const message = sanitize(extractMessage(body, response.statusText));
+        const message = extractMessage(body, response.statusText);
 
         if (!response.ok) {
           throw mapCars24HttpError(response.status, message);
         }
         if (parseFailed || !body || typeof body !== 'object') {
           throw new Cars24ApiError(
-            message || 'Invalid JSON response from Cars24 API',
+            message || 'Invalid JSON response from Cars24 ACL',
             502,
             'INVALID_RESPONSE',
             true
           );
         }
-        if ((body as Cars24ErrorResponse).success === false) {
-          const rawStatus = Number((body as Cars24ErrorResponse).status);
+
+        // ACL wraps upstream payload as { registration_number, provider_status, data }
+        const vehicleResponse = (body?.data && typeof body.data === 'object' ? body.data : body) as Cars24VehicleNumberResponse & Cars24ErrorResponse;
+        if (vehicleResponse?.success === false) {
+          const rawStatus = Number(vehicleResponse.status);
           const status = Number.isInteger(rawStatus) && rawStatus >= 400 ? rawStatus : 400;
-          throw mapCars24HttpError(status, message);
+          throw mapCars24HttpError(status, extractMessage(vehicleResponse, response.statusText));
         }
-        const vehicleResponse = body as Cars24VehicleNumberResponse;
-        if (!vehicleResponse.detail || typeof vehicleResponse.detail !== 'object') {
+        if (!vehicleResponse?.detail || typeof vehicleResponse.detail !== 'object') {
           throw new Cars24ApiError('Vehicle number not found', 404, 'NOT_FOUND', false);
         }
-        return vehicleResponse;
+        return vehicleResponse as Cars24VehicleNumberResponse;
       } catch (err: any) {
         let apiError: Cars24ApiError;
         if (err instanceof Cars24ApiError) {
           apiError = err;
         } else if (err?.name === 'AbortError') {
           apiError = new Cars24ApiError(
-            `Cars24 request timed out after ${timeoutMs}ms`,
+            `Cars24 ACL request timed out after ${timeoutMs}ms`,
             504,
             'TIMEOUT',
             true
           );
         } else {
           apiError = new Cars24ApiError(
-            sanitize(`Network error contacting Cars24 API: ${err?.message || 'Unknown error'}`),
+            `Network error contacting Cars24 ACL: ${err?.message || 'Unknown error'}`,
             502,
             'NETWORK_ERROR',
             true
@@ -270,7 +238,7 @@ export class Cars24ApiService implements ICars24ApiService {
         }
 
         if (!apiError.isRetryable || attempt >= maxAttempts) {
-          logger.error('Cars24 vehicle-number lookup failed', {
+          logger.error('Cars24 ACL vehicle-number lookup failed', {
             fileName: 'cars24Api.service.ts',
             methodName: 'fetchVehicleDetails',
             code: apiError.code,
@@ -279,13 +247,11 @@ export class Cars24ApiService implements ICars24ApiService {
             url,
             attempt,
             durationMs: Date.now() - startedAt,
-            headers: redactHeaders(headers, config.xBasicA),
-            credential: credentialFingerprint(config.xBasicA),
             responseHeaders,
           });
           throw apiError;
         }
-        logger.warn('Retrying Cars24 vehicle-number lookup', {
+        logger.warn('Retrying Cars24 ACL vehicle-number lookup', {
           fileName: 'cars24Api.service.ts',
           methodName: 'fetchVehicleDetails',
           code: apiError.code,
@@ -299,7 +265,7 @@ export class Cars24ApiService implements ICars24ApiService {
       }
     }
 
-    throw new Cars24ApiError('Cars24 lookup failed', 502, 'SERVER_ERROR', false);
+    throw new Cars24ApiError('Cars24 ACL lookup failed', 502, 'SERVER_ERROR', false);
   }
 }
 

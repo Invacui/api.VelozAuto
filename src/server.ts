@@ -18,43 +18,6 @@ import logger from './logger/index';
 
 const { port, environment } = envConfig.getServerConfig();
 
-const runCars24StartupCheck = async (): Promise<void> => {
-  const cars24 = envConfig.getCars24Config();
-  const url = `${(cars24.baseUrl || 'https://vehicle.cars24.team').replace(/\/+$/, '')}/v1/2025-09/vehicle-number/DL2CBF6137`;
-  try {
-    const res = await fetch(url, {
-      headers: {
-        accept: 'application/json',
-        platform: 'seller',
-        device_category: 'WebApp',
-        origin_source: cars24.originSource || 'c2b-website',
-        x_basic_a: cars24.xBasicA,
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    logger.info('Cars24 startup hard check', {
-      fileName: 'server.ts',
-      methodName: 'runCars24StartupCheck',
-      url,
-      status: res.status,
-      contentType: res.headers.get('content-type'),
-      cfRay: res.headers.get('cf-ray'),
-      server: res.headers.get('server'),
-      via: res.headers.get('via'),
-      xAmzCfId: res.headers.get('x-amz-cf-id'),
-      xCache: res.headers.get('x-cache'),
-    });
-  } catch (err: any) {
-    logger.error('Cars24 startup hard check failed', {
-      fileName: 'server.ts',
-      methodName: 'runCars24StartupCheck',
-      url,
-      error: err?.message || String(err),
-    });
-  }
-};
-
 const bootstrap = async (): Promise<void> => {
   await connectDatabase();
   try {
@@ -73,8 +36,6 @@ const bootstrap = async (): Promise<void> => {
     fileName: 'server.ts',
     methodName: 'bootstrap',
   });
-
-  void runCars24StartupCheck();
 
   const httpServer = http.createServer(app);
   initializeSocket(httpServer);

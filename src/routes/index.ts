@@ -17,6 +17,7 @@ import adminRoutes from './admin.routes';
 import contentRoutes from './content.routes';
 import uploadRoutes from './upload.routes';
 import vehicleLookupRoutes from './vehicleLookup.routes';
+import challanRoutes from './challan.routes';
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.use('/admin', adminRoutes);
 router.use('/content', contentRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/vehicle-lookup', vehicleLookupRoutes);
+router.use('/challan', challanRoutes);
 
 export default router;

@@ -1,7 +1,7 @@
 /**
  * @file cars24Acl.test.ts
- * @description Unit tests for the Cars24 ACL: constants, provider fetch,
- *              error mapping, retries, pure mapper and domain bridge.
+ * @description Unit tests for the Cars24 ACL client: constants, FastAPI ACL
+ *              fetch, error mapping, retries, pure mapper and domain bridge.
  */
 import {
   buildCars24VehicleNumberPath,
@@ -24,9 +24,7 @@ jest.mock('../../logger/index', () => ({
 const mockFetch = jest.fn();
 (global as any).fetch = mockFetch;
 
-const TEST_CREDENTIAL = 'Basic dGVzdC1jcmVkZW50aWFs';
-const BASE_URL = 'https://vehicle.cars24.team';
-const YEAR_MONTH = '2025-09';
+const ACL_BASE_URL = 'http://localhost:8000';
 const PLATE = 'DL2CBF6137';
 
 const SAMPLE_RAW_RESPONSE: Cars24VehicleNumberResponse = {
@@ -93,19 +91,26 @@ const SAMPLE_RAW_RESPONSE: Cars24VehicleNumberResponse = {
   success: true,
 };
 
-const mockResponse = (overrides: Partial<{ ok: boolean; status: number; statusText: string; json: any }> = {}): any => ({
+const aclEnvelope = (data: any) => JSON.stringify({
+  registration_number: PLATE,
+  provider_status: 200,
+  data,
+});
+
+const mockResponse = (
+  overrides: Partial<{ ok: boolean; status: number; statusText: string; text: () => Promise<string> }> = {}
+): any => ({
   ok: true,
   status: 200,
   statusText: 'OK',
-  json: async () => SAMPLE_RAW_RESPONSE,
+  headers: { get: () => null },
+  text: async () => aclEnvelope(SAMPLE_RAW_RESPONSE),
   ...overrides,
 });
 
 const setCars24Env = (overrides: Record<string, string> = {}): void => {
-  process.env.CARS24_BASE_URL = BASE_URL;
-  process.env.CARS24_X_BASIC_A = TEST_CREDENTIAL;
-  process.env.CARS24_ORIGIN_SOURCE = 'c2b-website';
-  process.env.CARS24_YEAR_MONTH = YEAR_MONTH;
+  process.env.CARS24_ACL_BASE_URL = ACL_BASE_URL;
+  process.env.CARS24_BASE_URL = CARS24_BASE_URL;
   process.env.CARS24_TIMEOUT_MS = '2000';
   process.env.CARS24_MAX_RETRIES = '2';
   process.env.CARS24_RETRY_DELAY_MS = '0';
@@ -115,10 +120,8 @@ const setCars24Env = (overrides: Record<string, string> = {}): void => {
 };
 
 const clearCars24Env = (): void => {
+  delete process.env.CARS24_ACL_BASE_URL;
   delete process.env.CARS24_BASE_URL;
-  delete process.env.CARS24_X_BASIC_A;
-  delete process.env.CARS24_ORIGIN_SOURCE;
-  delete process.env.CARS24_YEAR_MONTH;
   delete process.env.CARS24_TIMEOUT_MS;
   delete process.env.CARS24_MAX_RETRIES;
   delete process.env.CARS24_RETRY_DELAY_MS;
@@ -144,25 +147,25 @@ afterAll(() => {
 
 describe('cars24 constants', () => {
   it('builds required auth and origin headers with static frontend headers', () => {
-    const headers = getCars24Headers({ xBasicA: TEST_CREDENTIAL });
+    const headers = getCars24Headers({ xBasicA: 'Basic test' });
     expect(headers).toEqual({
       accept: 'application/json',
       platform: 'seller',
       device_category: 'WebApp',
-      x_basic_a: TEST_CREDENTIAL,
+      x_basic_a: 'Basic test',
       origin_source: 'c2b-website',
     });
   });
 
   it('allows overriding origin_source', () => {
-    expect(getCars24Headers({ xBasicA: TEST_CREDENTIAL, originSource: 'custom-source' }).origin_source).toBe(
+    expect(getCars24Headers({ xBasicA: 'Basic test', originSource: 'custom-source' }).origin_source).toBe(
       'custom-source'
     );
   });
 
   it('builds the YYYY-MM/vehicle-number/{registrationNumber} path with normalization', () => {
-    expect(buildCars24VehicleNumberPath('dl-2c b f 6137', YEAR_MONTH)).toBe(
-      `/v1/${YEAR_MONTH}/vehicle-number/DL2CBF6137`
+    expect(buildCars24VehicleNumberPath('dl-2c b f 6137', '2025-09')).toBe(
+      '/v1/2025-09/vehicle-number/DL2CBF6137'
     );
     expect(normalizeCars24RegistrationNumber('  dl2cbf6137  ')).toBe('DL2CBF6137');
   });
@@ -177,37 +180,21 @@ describe('cars24 constants', () => {
   });
 });
 
-describe('Cars24ApiService.fetchVehicleDetails', () => {
-  it('calls exact URL with required headers using native fetch', async () => {
+describe('Cars24ApiService.fetchVehicleDetails (FastAPI ACL client)', () => {
+  it('calls the ACL URL and unwraps the upstream payload', async () => {
     mockFetch.mockResolvedValueOnce(mockResponse());
-    const service = new Cars24ApiService();
-    const result = await service.fetchVehicleDetails('dl 2cbf 6137');
+    const result = await new Cars24ApiService().fetchVehicleDetails('dl 2cbf 6137');
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toBe(`${BASE_URL}/v1/${YEAR_MONTH}/vehicle-number/${PLATE}`);
+    expect(url).toBe(`${ACL_BASE_URL}/api/v1/vehicle-number/${PLATE}`);
     expect(options.method).toBe('GET');
-    expect(options.headers).toEqual(
-      expect.objectContaining({
-        x_basic_a: TEST_CREDENTIAL,
-        origin_source: 'c2b-website',
-      })
-    );
     expect(options.signal).toBeDefined();
     expect(result).toEqual(SAMPLE_RAW_RESPONSE);
   });
 
-  it('uses default base URL and current YYYY-MM when not overridden', async () => {
-    setCars24Env({ CARS24_BASE_URL: '', CARS24_YEAR_MONTH: '' });
-    mockFetch.mockResolvedValueOnce(mockResponse());
-    await new Cars24ApiService().fetchVehicleDetails(PLATE);
-    expect(mockFetch.mock.calls[0][0]).toBe(
-      `${CARS24_BASE_URL}/v1/${getCurrentCars24YearMonth()}/vehicle-number/${PLATE}`
-    );
-  });
-
-  it('throws NOT_CONFIGURED without calling fetch when x_basic_a is missing', async () => {
-    setCars24Env({ CARS24_X_BASIC_A: '' });
+  it('throws NOT_CONFIGURED without calling fetch when aclBaseUrl is missing', async () => {
+    setCars24Env({ CARS24_ACL_BASE_URL: '' });
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       name: 'Cars24ApiError',
       code: 'NOT_CONFIGURED',
@@ -218,7 +205,7 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
   });
 
   it('maps 401 to AUTH_FAILED without retrying', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({ message: 'Unauthorized' }) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 401, statusText: 'Unauthorized', text: async () => JSON.stringify({ detail: 'Unauthorized' }) }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'AUTH_FAILED',
       statusCode: 401,
@@ -229,20 +216,8 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('maps 400 to BAD_REQUEST without retrying', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 400, statusText: 'Bad Request', json: async () => ({ message: 'Missing origin_source' }) }));
-    await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      statusCode: 400,
-      isValidationError: true,
-      isRetryable: false,
-      message: 'Missing origin_source',
-    });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
   it('maps 404 to NOT_FOUND without retrying', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 404, statusText: 'Not Found', json: async () => ({}) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 404, statusText: 'Not Found', text: async () => '{}' }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'NOT_FOUND',
       statusCode: 404,
@@ -253,7 +228,7 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
   });
 
   it('maps 429 to RATE_LIMITED and retries transient failures', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 429, statusText: 'Too Many Requests', json: async () => ({ message: 'Rate limit' }) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 429, statusText: 'Too Many Requests', text: async () => JSON.stringify({ detail: 'Rate limit' }) }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'RATE_LIMITED',
       statusCode: 429,
@@ -264,7 +239,7 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
 
   it('retries 5xx and succeeds on a subsequent attempt', async () => {
     mockFetch
-      .mockResolvedValueOnce(mockResponse({ ok: false, status: 503, statusText: 'Service Unavailable', json: async () => ({ message: 'Down' }) }))
+      .mockResolvedValueOnce(mockResponse({ ok: false, status: 503, statusText: 'Service Unavailable', text: async () => JSON.stringify({ detail: 'Down' }) }))
       .mockResolvedValueOnce(mockResponse());
     const result = await new Cars24ApiService().fetchVehicleDetails(PLATE);
     expect(mockFetch).toHaveBeenCalledTimes(2);
@@ -289,14 +264,14 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'NETWORK_ERROR',
       statusCode: 502,
-      message: 'Network error contacting Cars24 API: socket hang up',
+      message: 'Network error contacting Cars24 ACL: socket hang up',
     });
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it('maps non-JSON 200 responses to INVALID_RESPONSE', async () => {
     setCars24Env({ CARS24_MAX_RETRIES: '0' });
-    mockFetch.mockResolvedValueOnce(mockResponse({ json: async () => { throw new Error('Unexpected token <'); } }));
+    mockFetch.mockResolvedValueOnce(mockResponse({ text: async () => '<html>error</html>' }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
       statusCode: 502,
@@ -304,7 +279,7 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
   });
 
   it('maps embedded success:false error payloads', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ json: async () => ({ success: false, status: '404', message: 'Not found' }) }));
+    mockFetch.mockResolvedValue(mockResponse({ text: async () => aclEnvelope({ success: false, status: '404', message: 'Not found' }) }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'NOT_FOUND',
       statusCode: 404,
@@ -313,20 +288,12 @@ describe('Cars24ApiService.fetchVehicleDetails', () => {
   });
 
   it('maps 200 with null detail to NOT_FOUND', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ json: async () => ({ success: true, status: '200', detail: null }) }));
+    mockFetch.mockResolvedValue(mockResponse({ text: async () => aclEnvelope({ success: true, status: '200', detail: null }) }));
     await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'NOT_FOUND',
       statusCode: 404,
     });
     expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('redacts the credential from provider error messages', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({ message: `Invalid ${TEST_CREDENTIAL}` }) }));
-    await expect(new Cars24ApiService().fetchVehicleDetails(PLATE)).rejects.toMatchObject({
-      code: 'AUTH_FAILED',
-      message: `Invalid [REDACTED]`,
-    });
   });
 
   it('exposes a lazy singleton', () => {
@@ -422,7 +389,7 @@ describe('VehicleDetailsLookupService (ACL bridge)', () => {
     mockFetch.mockResolvedValueOnce(mockResponse());
     const details = await getVehicleDetails('  dl2cbf-6137  ');
 
-    expect(mockFetch.mock.calls[0][0]).toBe(`${BASE_URL}/v1/${YEAR_MONTH}/vehicle-number/${PLATE}`);
+    expect(mockFetch.mock.calls[0][0]).toBe(`${ACL_BASE_URL}/api/v1/vehicle-number/${PLATE}`);
     expect(details.plate_number).toBe(PLATE);
     expect(details.make_summary?.make_name).toBe('KIA');
     expect(collectKeys(details).has('vehicleMmv')).toBe(false);
@@ -438,7 +405,7 @@ describe('VehicleDetailsLookupService (ACL bridge)', () => {
   });
 
   it('maps provider 401 to PROVIDER_AUTHENTICATION_FAILED', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 401, json: async () => ({ message: 'Unauthorized' }) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'Unauthorized' }) }));
     await expect(getVehicleDetails(PLATE)).rejects.toBeInstanceOf(VehicleLookupError);
     await expect(getVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'PROVIDER_AUTHENTICATION_FAILED',
@@ -447,7 +414,7 @@ describe('VehicleDetailsLookupService (ACL bridge)', () => {
   });
 
   it('maps provider 404 to VEHICLE_NOT_FOUND', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 404, statusText: 'Not Found', json: async () => ({}) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 404, statusText: 'Not Found', text: async () => '{}' }));
     await expect(getVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'VEHICLE_NOT_FOUND',
       statusCode: 404,
@@ -455,7 +422,7 @@ describe('VehicleDetailsLookupService (ACL bridge)', () => {
   });
 
   it('maps provider 429 to PROVIDER_RATE_LIMITED', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 429, json: async () => ({}) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 429, text: async () => '{}' }));
     await expect(getVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'PROVIDER_RATE_LIMITED',
       statusCode: 429,
@@ -463,7 +430,7 @@ describe('VehicleDetailsLookupService (ACL bridge)', () => {
   });
 
   it('maps provider 5xx to PROVIDER_UNAVAILABLE', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 502, json: async () => ({}) }));
+    mockFetch.mockResolvedValue(mockResponse({ ok: false, status: 502, text: async () => '{}' }));
     await expect(getVehicleDetails(PLATE)).rejects.toMatchObject({
       code: 'PROVIDER_UNAVAILABLE',
       statusCode: 502,

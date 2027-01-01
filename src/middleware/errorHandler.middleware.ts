@@ -11,6 +11,7 @@ import mongoose from 'mongoose';
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken';
 import { AppError } from '../utils/AppError';
 import { VehicleLookupError } from '../interfaces/vehicleLookup.interface';
+import { ChallanLookupError } from '../interfaces/challan.interface';
 import { errorResponse } from '../utils/apiResponse';
 import logger from '../logger/index';
 
@@ -29,7 +30,7 @@ export const errorHandler = (
     method: req.method,
   });
 
-  if (err instanceof VehicleLookupError) {
+  if (err instanceof VehicleLookupError || err instanceof ChallanLookupError) {
     errorResponse(res, err.message, err.statusCode, err.code);
     return;
   }

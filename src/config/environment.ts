@@ -122,13 +122,26 @@ class EnvironmentConfig {
 
   public getCars24Config() {
     return {
+      aclBaseUrl: process.env.CARS24_ACL_BASE_URL || '',
       baseUrl: process.env.CARS24_BASE_URL || 'https://vehicle.cars24.team',
-      xBasicA: 'Basic YzJiX2Zyb250ZW5kOko1SXRmQTk2bTJfY3lRVk00dEtOSnBYaFJ0c0NtY1h1',
+      xBasicA: process.env.CARS24_X_BASIC_A || '',
       originSource: process.env.CARS24_ORIGIN_SOURCE || 'c2b-website',
       yearMonth: process.env.CARS24_YEAR_MONTH || '',
       timeoutMs: parseInt(process.env.CARS24_TIMEOUT_MS || '8000', 10),
       maxRetries: parseInt(process.env.CARS24_MAX_RETRIES || '2', 10),
       retryDelayMs: parseInt(process.env.CARS24_RETRY_DELAY_MS || '500', 10),
+    };
+  }
+
+  public getChallanConfig() {
+    return {
+      baseUrl:
+        process.env.CHALLAN_FASTAPI_BASE_URL ||
+        process.env.CARS24_ACL_BASE_URL ||
+        '',
+      timeoutMs: parseInt(process.env.CHALLAN_TIMEOUT_MS || '8000', 10),
+      maxRetries: parseInt(process.env.CHALLAN_MAX_RETRIES || '1', 10),
+      retryDelayMs: parseInt(process.env.CHALLAN_RETRY_DELAY_MS || '300', 10),
     };
   }
 

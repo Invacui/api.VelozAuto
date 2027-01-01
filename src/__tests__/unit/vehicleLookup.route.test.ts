@@ -13,7 +13,6 @@ jest.mock('../../logger/index', () => ({
   default: { info: jest.fn(), debug: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-const CREDENTIAL = 'Basic dGVzdC1jcmVkZW50aWFs';
 let app: any;
 
 beforeAll(async () => {
@@ -22,9 +21,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mockFetch.mockReset();
-  process.env.CARS24_BASE_URL = 'https://vehicle.cars24.team';
-  process.env.CARS24_X_BASIC_A = CREDENTIAL;
-  process.env.CARS24_YEAR_MONTH = '2025-09';
+  process.env.CARS24_ACL_BASE_URL = 'http://localhost:8000';
   process.env.CARS24_MAX_RETRIES = '0';
   process.env.CARS24_RETRY_DELAY_MS = '0';
 });
@@ -35,20 +32,26 @@ describe('GET /api/v1/vehicle-lookup/number/:registrationNumber', () => {
       ok: true,
       status: 200,
       statusText: 'OK',
-      json: async () => ({
-        name: 'Vehicle Number Details',
-        type: 'Success',
-        message: 'Vehicle Details fetched successfully',
-        status: '200',
-        success: true,
-        detail: {
-          registrationNumber: 'DL2CBF6137',
-          rcStatus: 'ACTIVE',
-          seatCap: '5',
-          brand: { make_id: 51, make_display: 'KIA' },
-          states: { state_id: 1, state_code: 'DL', state_name: 'Delhi' },
-        },
-      }),
+      headers: { get: () => null },
+      text: async () =>
+        JSON.stringify({
+          registration_number: 'DL2CBF6137',
+          provider_status: 200,
+          data: {
+            name: 'Vehicle Number Details',
+            type: 'Success',
+            message: 'Vehicle Details fetched successfully',
+            status: '200',
+            success: true,
+            detail: {
+              registrationNumber: 'DL2CBF6137',
+              rcStatus: 'ACTIVE',
+              seatCap: '5',
+              brand: { make_id: 51, make_display: 'KIA' },
+              states: { state_id: 1, state_code: 'DL', state_name: 'Delhi' },
+            },
+          },
+        }),
     });
 
     const res = await request(app).get('/api/v1/vehicle-lookup/number/dl2cbf6137');
@@ -60,10 +63,7 @@ describe('GET /api/v1/vehicle-lookup/number/:registrationNumber', () => {
       seating_capacity: 5,
     });
     expect(mockFetch.mock.calls[0][0]).toBe(
-      'https://vehicle.cars24.team/v1/2025-09/vehicle-number/DL2CBF6137'
-    );
-    expect(mockFetch.mock.calls[0][1].headers).toEqual(
-      expect.objectContaining({ x_basic_a: CREDENTIAL, origin_source: 'c2b-website' })
+      'http://localhost:8000/api/v1/vehicle-number/DL2CBF6137'
     );
   });
 
@@ -79,7 +79,8 @@ describe('GET /api/v1/vehicle-lookup/number/:registrationNumber', () => {
       ok: false,
       status: 404,
       statusText: 'Not Found',
-      json: async () => ({ message: 'Not found' }),
+      headers: { get: () => null },
+      text: async () => JSON.stringify({ detail: 'Not found' }),
     });
     const res = await request(app).get('/api/v1/vehicle-lookup/number/DL2CBF6137');
     expect(res.status).toBe(404);
