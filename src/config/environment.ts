@@ -51,7 +51,7 @@ class EnvironmentConfig {
 
   public getServerConfig() {
     return {
-      port: parseInt(process.env.PORT || '4000', 10),
+      port: parseInt( '20000', 10),
       baseUrl: process.env.BASE_URL || 'http://localhost',
       frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
       environment: process.env.NODE_ENV || 'development',
