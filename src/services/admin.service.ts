@@ -5,6 +5,7 @@
  * @author VehicleMarket Backend
  */
 
+import { Types } from 'mongoose';
 import * as userDao from '../dao/user.dao';
 import * as vehicleDao from '../dao/vehicle.dao';
 import * as buyRequestDao from '../dao/buyRequest.dao';
@@ -17,7 +18,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const getDashboard = async (actor: { id: string; role: string }) => {
   const isAdmin = actor.role === 'ADMIN';
-  const vehicleFilter = isAdmin ? {} : { createdBy: actor.id };
+  const vehicleFilter = isAdmin ? {} : { createdBy: new Types.ObjectId(actor.id) };
 
   const [
     vehicleStats,

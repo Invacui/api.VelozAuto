@@ -45,6 +45,14 @@ export const findByIdFullBySlug = async (slug: string) =>
 export const incrementViews = async (id: string) =>
   Vehicle.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true }).lean();
 
+// Compare the reviewed version so concurrent approvals cannot send duplicate emails.
+export const publish = async (id: string, updatedAt: Date, data: Record<string, any>) =>
+  Vehicle.findOneAndUpdate(
+    { _id: id, deletedAt: null, updatedAt, status: { $ne: 'ACTIVE' } },
+    { $set: data },
+    { new: true, runValidators: true }
+  ).lean();
+
 export const updateById = async (id: string, data: Record<string, any>) =>
   Vehicle.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }).lean();
 

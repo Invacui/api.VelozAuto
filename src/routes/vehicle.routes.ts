@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import validate from '../middleware/validate.middleware';
 import { authenticate } from '../middleware/auth.middleware';
-import { requireRole } from '../middleware/role.middleware';
+import { requireRole, requireStaffOrSellerMode } from '../middleware/role.middleware';
 import { uploadFiles } from '../middleware/upload.middleware';
 import * as vehicleController from '../controllers/vehicle.controller';
 import {
@@ -45,59 +45,62 @@ router.get(
   validate({ query: adminListVehiclesQuerySchema }),
   vehicleController.adminList
 );
+
+// ---- Seller mode / Staff ----
+router.get('/mine', authenticate, requireStaffOrSellerMode, validate({ query: adminListVehiclesQuerySchema }), vehicleController.mine);
 router.get(
   '/admin/:id',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: idParamSchema }),
   vehicleController.adminGetById
 );
 router.post(
   '/',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ body: createVehicleSchema }),
   vehicleController.create
 );
 router.put(
   '/:id',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: idParamSchema, body: updateVehicleSchema }),
   vehicleController.update
 );
 router.patch(
   '/:id/status',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: idParamSchema, body: updateVehicleStatusSchema }),
   vehicleController.updateStatus
 );
 router.delete(
   '/:id',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: idParamSchema }),
   vehicleController.remove
 );
 router.post(
   '/:id/images',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   uploadFiles('photo', 15),
   vehicleController.addImages
 );
 router.post(
   '/:id/images/urls',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: idParamSchema, body: addImagesByUrlSchema }),
   vehicleController.addImagesByUrl
 );
 router.delete(
   '/:id/images/:imageId',
   authenticate,
-  requireRole('ADMIN', 'EMPLOYEE'),
+  requireStaffOrSellerMode,
   validate({ params: imageIdParamSchema }),
   vehicleController.removeImage
 );

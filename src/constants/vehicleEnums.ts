@@ -82,6 +82,7 @@ export const BS_NORMS = ['BS3', 'BS4', 'BS6', 'BS6_PHASE_2', 'ELECTRIC_NA'] as c
 
 export const OWNER_COUNTS = ['1ST', '2ND', '3RD', '4TH_PLUS'] as const;
 
+export const PUBLIC_VEHICLE_STATUSES: readonly string[] = ['ACTIVE', 'RESERVED', 'SOLD'];
 export const VEHICLE_STATUSES = ['DRAFT', 'ACTIVE', 'RESERVED', 'SOLD', 'INACTIVE'] as const;
 
 export const IMAGE_TAGS = [

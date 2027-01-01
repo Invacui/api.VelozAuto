@@ -7,6 +7,7 @@
  * @author VehicleMarket Backend
  */
 
+import { PUBLIC_VEHICLE_STATUSES } from '../constants/vehicleEnums';
 import * as buyRequestDao from '../dao/buyRequest.dao';
 import * as vehicleDao from '../dao/vehicle.dao';
 import * as userDao from '../dao/user.dao';
@@ -30,7 +31,7 @@ export const createBuyRequest = async (data: Record<string, any>, userId?: strin
   logger.info(`${methodName} - entry`, { fileName: 'buyRequest.service.ts', methodName, userId });
 
   const vehicle = await vehicleDao.findById(data.vehicle);
-  if (!vehicle || vehicle.deletedAt) throw new AppError('Vehicle not found.', 404);
+  if (!vehicle || vehicle.deletedAt || !PUBLIC_VEHICLE_STATUSES.includes(vehicle.status)) throw new AppError('Vehicle not found.', 404);
 
   const phone = normalizePhone(data.phone);
   const duplicate = await buyRequestDao.findRecentDuplicate(phone, data.vehicle, DUPLICATE_WINDOW_MS);

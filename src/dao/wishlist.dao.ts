@@ -5,6 +5,7 @@
  * @author VehicleMarket Backend
  */
 
+import { PUBLIC_VEHICLE_STATUSES } from '../constants/vehicleEnums';
 import Wishlist from '../models/Wishlist.model';
 import { PaginationParams } from '../interfaces/request.interface';
 
@@ -23,7 +24,7 @@ export const findByUser = async (userId: string, pagination: PaginationParams = 
   return Wishlist.find({ user: userId })
     .populate({
       path: 'vehicle',
-      match: { deletedAt: null },
+      match: { deletedAt: null, status: { $in: PUBLIC_VEHICLE_STATUSES } },
       select:
         'brandName model variant fuelType transmission price images slug locationCity status isFeatured',
     })

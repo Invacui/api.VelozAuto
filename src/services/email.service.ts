@@ -36,15 +36,14 @@ export const sendEmail = async (
   try {
     const { Resend } = await import('resend');
     const resend = new Resend(apiKey);
-    if (resendTemplateId) {
-      await resend.emails.send({
+    const { error } = resendTemplateId
+      ? await resend.emails.send({
         from: defaultSenderEmail,
         to,
         template: { id: resendTemplateId, variables },
-      });
-    } else {
-      await resend.emails.send({ from: defaultSenderEmail, to, subject, html });
-    }
+      })
+      : await resend.emails.send({ from: defaultSenderEmail, to, subject, html });
+    if (error) throw new Error(error.message);
     logger.info(`Email sent: ${template} → ${to}`, {
       fileName: 'email.service.ts',
       methodName: 'sendEmail',

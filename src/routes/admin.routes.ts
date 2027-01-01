@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import validate from '../middleware/validate.middleware';
 import { authenticate } from '../middleware/auth.middleware';
-import { requireRole } from '../middleware/role.middleware';
+import { requireRole, requireStaffOrSellerMode } from '../middleware/role.middleware';
 import * as adminController from '../controllers/admin.controller';
 import {
   listUsersQuerySchema,
@@ -19,9 +19,9 @@ import { idParamSchema } from '../validators/common.validator';
 
 const router = Router();
 
-router.use(authenticate, requireRole('ADMIN', 'EMPLOYEE'));
+router.use(authenticate);
 
-router.get('/dashboard', adminController.dashboard);
+router.get('/dashboard', requireStaffOrSellerMode, adminController.dashboard);
 
 router.get('/users', requireRole('ADMIN'), validate({ query: listUsersQuerySchema }), adminController.listUsers);
 router.get('/users/:id', requireRole('ADMIN'), validate({ params: idParamSchema }), adminController.getUser);

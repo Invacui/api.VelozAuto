@@ -19,6 +19,7 @@ export interface IUser {
   passwordHash?: string;
   role: 'USER' | 'EMPLOYEE' | 'ADMIN';
   isVendor: boolean;
+  sellerMode: boolean;
   companyName?: string | null;
   isActive: boolean;
   profileImage?: string;
@@ -70,6 +71,7 @@ const UserSchema = new Schema<IUser>(
       default: 'USER',
     },
     isVendor: { type: Boolean, default: false },
+    sellerMode: { type: Boolean, default: false },
     companyName: { type: String, trim: true, maxlength: 160 },
     isActive: { type: Boolean, default: true },
     profileImage: { type: String, trim: true },

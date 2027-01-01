@@ -30,6 +30,7 @@ export interface AuthResult {
     email: string;
     role: UserRole;
     isVendor: boolean;
+    sellerMode: boolean;
     companyName?: string | null;
     emailVerified: boolean;
     phoneVerified: boolean;
@@ -82,6 +83,7 @@ const toPublicUser = (user: any): AuthResult['user'] => ({
   email: user.email,
   role: user.role,
   isVendor: !!user.isVendor,
+  sellerMode: !!user.sellerMode,
   companyName: user.companyName,
   emailVerified: !!user.emailVerified,
   phoneVerified: !!user.phoneVerified,

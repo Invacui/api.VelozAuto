@@ -9,6 +9,7 @@
 
 import Joi from 'joi';
 import {
+  PUBLIC_VEHICLE_STATUSES,
   VEHICLE_CATEGORIES,
   USAGE_TYPES,
   COMMERCIAL_SUB_CATEGORIES,
@@ -191,7 +192,7 @@ export const listVehiclesQuerySchema = Joi.object({
   maxGvw: Joi.number().min(0).optional(),
   isInspected: Joi.boolean().optional(),
   featured: Joi.boolean().optional(),
-  status: Joi.string().valid(...VEHICLE_STATUSES).optional(),
+  status: Joi.string().valid(...PUBLIC_VEHICLE_STATUSES).optional(),
   sort: Joi.string()
     .valid('newest', 'oldest', 'price_asc', 'price_desc', 'popular')
     .default('newest'),

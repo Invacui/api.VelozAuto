@@ -33,11 +33,10 @@ const validVehicleBody = (over: Record<string, any> = {}) => ({
   transmission: 'MANUAL',
   ownerCount: '1ST',
   price: 495000,
-  registrationState: 'Delhi',
   locationState: 'Delhi',
   locationCity: 'Delhi',
   locationPincode: '110001',
-  roadTax: 'LIFETIME', accidentHistory: 'NONE', tyreCondition: 'GOOD',
+  accidentHistory: 'NONE', tyreCondition: 'GOOD',
   status: 'ACTIVE',
   images: [{ url: 'https://example.com/a.jpg', tag: 'FRONT', isPrimary: true }],
   ...over,
@@ -251,6 +250,16 @@ describe('Sell requests (public submit + pipeline + convert)', () => {
     fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST',
     registrationState: 'Maharashtra', insuranceType: 'COMPREHENSIVE', loanStatus: 'NO_LOAN',
     accidentHistory: 'NONE', tyreCondition: 'GOOD',
+  });
+
+  it('leaves unreported vehicle details unset on a short sell request', async () => {
+    const res = await request(app).post(`${API}/sell-requests`).send({
+      name: 'Test Seller', phone: '9876500099', brandName: 'Tata', model: 'Nexon', condition: 'GOOD',
+    }).expect(201);
+    expect(res.body.data.condition).toBe('GOOD');
+    for (const key of ['loanStatus', 'accidentHistory', 'tyreCondition']) {
+      expect(res.body.data).not.toHaveProperty(key);
+    }
   });
 
   it('creates a sell request as a guest (201)', async () => {

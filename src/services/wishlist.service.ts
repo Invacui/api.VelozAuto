@@ -5,6 +5,7 @@
  * @author VehicleMarket Backend
  */
 
+import { PUBLIC_VEHICLE_STATUSES } from '../constants/vehicleEnums';
 import * as wishlistDao from '../dao/wishlist.dao';
 import * as vehicleDao from '../dao/vehicle.dao';
 import { AppError } from '../utils/AppError';
@@ -12,7 +13,7 @@ import { PaginationParams } from '../interfaces/request.interface';
 
 export const addToWishlist = async (userId: string, vehicleId: string) => {
   const vehicle = await vehicleDao.findById(vehicleId);
-  if (!vehicle || vehicle.deletedAt) throw new AppError('Vehicle not found.', 404);
+  if (!vehicle || vehicle.deletedAt || !PUBLIC_VEHICLE_STATUSES.includes(vehicle.status)) throw new AppError('Vehicle not found.', 404);
 
   if (await wishlistDao.exists(userId, vehicleId)) {
     throw new AppError('Vehicle is already in your wishlist.', 409);

@@ -64,8 +64,8 @@ describe('vehicle.validator', () => {
   const valid = {
     category: 'PASSENGER_CAR', usageType: 'PRIVATE', brand: OID, model: 'Swift',
     fuelType: 'PETROL', transmission: 'MANUAL', ownerCount: '1ST', price: 500000,
-    registrationState: 'Delhi', locationState: 'Delhi', locationCity: 'Delhi', locationPincode: '110001',
-    roadTax: 'LIFETIME', accidentHistory: 'NONE', tyreCondition: 'GOOD',
+    locationState: 'Delhi', locationCity: 'Delhi', locationPincode: '110001',
+    accidentHistory: 'NONE', tyreCondition: 'GOOD',
   };
   it('accepts a valid vehicle payload', () => {
     expect(createVehicleSchema.validate(valid).error).toBeUndefined();

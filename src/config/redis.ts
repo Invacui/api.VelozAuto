@@ -63,8 +63,9 @@ export async function initCache(): Promise<void> {
     await client.ping();
     backend = {
       get: async (key) => {
-        const v = await client.get<string | null>(key);
-        return v === null || v === undefined ? null : String(v);
+        const v = await client.get<any>(key);
+        if (v === null || v === undefined) return null;
+        return typeof v === 'string' ? v : JSON.stringify(v);
       },
       set: async (key, value, ttl) => {
         if (ttl) await client.set(key, value, { ex: ttl });

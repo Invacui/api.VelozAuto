@@ -7,6 +7,7 @@
  * @author VehicleMarket Backend
  */
 
+import { PUBLIC_VEHICLE_STATUSES } from '../constants/vehicleEnums';
 import * as vehicleDao from '../dao/vehicle.dao';
 import * as brandDao from '../dao/brand.dao';
 import * as userDao from '../dao/user.dao';
@@ -20,6 +21,8 @@ import {
 } from '../shared/serializers/vehicle.serializer';
 import { uploadVehicleImage } from './upload.service';
 import { storageService } from '../shared/lib/storage.lib';
+import { sendEmail } from './email.service';
+import { TEMPLATE_NAME } from '../constants/emailConstants';
 
 export interface StaffActor {
   id: string;
@@ -27,6 +30,7 @@ export interface StaffActor {
 }
 
 const assertVehicleAccess = (vehicle: any, actor: StaffActor) => {
+  if (vehicle.deletedAt) throw new AppError('Vehicle not found.', 404);
   if (actor.role === 'ADMIN') return;
   if (String(vehicle.createdBy) !== actor.id) {
     throw new AppError('You do not have access to this vehicle.', 403);
@@ -118,11 +122,33 @@ const validateAndPrepare = async (data: Record<string, any>): Promise<Record<str
 // Create / Update
 // =====================
 
-export const createVehicle = async (data: Record<string, any>, userId: string) => {
+const notifyListingLive = async (vehicle: any): Promise<void> => {
+  const owner = vehicle?.createdBy ? await userDao.findById(String(vehicle.createdBy)) : null;
+  if (!owner?.email) return;
+  const label = [vehicle.brandName, vehicle.model, vehicle.variant].filter(Boolean).join(' ') || 'Your vehicle';
+  await sendEmail(owner.email, TEMPLATE_NAME.SELL_LISTED, {
+    username: owner.name,
+    vehicleName: label,
+    requestId: String(vehicle._id),
+  });
+};
+
+export const createVehicle = async (
+  data: Record<string, any>,
+  actor: StaffActor
+) => {
+  const userId = actor.id;
   const methodName = 'createVehicle';
   logger.info(`${methodName} - entry`, { fileName: 'vehicle.service.ts', methodName, userId });
 
   const prepared = await validateAndPrepare(data);
+  if (actor.role !== 'ADMIN') {
+    prepared.status = 'DRAFT';
+    prepared.isFeatured = false;
+    prepared.isInspected = false;
+    delete prepared.inspectionScore;
+    delete prepared.inspectionReportUrl;
+  }
 
   if (!prepared.slug) {
     const parts = [
@@ -157,6 +183,35 @@ export const createVehicle = async (data: Record<string, any>, userId: string) =
   return toStaffVehicle(created);
 };
 
+const saveListing = async (existing: any, changes: Record<string, any>, actor: StaffActor) => {
+  const id = String(existing._id);
+  if (actor.role !== 'ADMIN') {
+    if (changes.status && changes.status !== 'DRAFT') {
+      throw new AppError('Only an admin can approve and publish a listing.', 403);
+    }
+    // Changes to approved content, including photos, require a new review.
+    changes.status = 'DRAFT';
+    delete changes.isFeatured;
+    delete changes.isInspected;
+    delete changes.inspectionScore;
+    delete changes.inspectionReportUrl;
+  }
+  if (changes.status === 'ACTIVE' && existing.status !== 'ACTIVE') {
+    if (!(changes.images ?? existing.images)?.length) {
+      throw new AppError('A vehicle needs at least one image before it can be published (ACTIVE).', 422);
+    }
+    const published = await vehicleDao.publish(id, existing.updatedAt, changes);
+    if (!published) throw new AppError('Listing changed. Refresh before approving.', 409);
+    await notifyListingLive(published).catch((error) => {
+      logger.error('Listing published but notification failed', {
+        fileName: 'vehicle.service.ts', methodName: 'saveListing', vehicleId: id, error: error.message,
+      });
+    });
+    return published;
+  }
+  return vehicleDao.updateById(id, changes);
+};
+
 export const updateVehicle = async (
   id: string,
   data: Record<string, any>,
@@ -175,7 +230,7 @@ export const updateVehicle = async (
     delete prepared.slug;
   }
 
-  const updated = await vehicleDao.updateById(id, prepared);
+  const updated = await saveListing(existing, prepared, actor);
   return toStaffVehicle(updated);
 };
 
@@ -184,14 +239,7 @@ export const updateStatus = async (id: string, status: string, actor: StaffActor
   if (!existing) throw new AppError('Vehicle not found.', 404);
   assertVehicleAccess(existing, actor);
 
-  if (status === 'ACTIVE') {
-    if (!existing.images || existing.images.length < 1) {
-      throw new AppError('A vehicle needs at least one image before it can be published (ACTIVE).', 422);
-    }
-  }
-
-  const updated = await vehicleDao.updateById(id, { status });
-  return toStaffVehicle(updated);
+  return toStaffVehicle(await saveListing(existing, { status }, actor));
 };
 
 export const deleteVehicle = async (id: string, actor: StaffActor) => {
@@ -234,7 +282,7 @@ export const addImages = async (
   }
 
   const images = [...current.map((img: any) => ({ ...img })), ...uploaded];
-  const updated = await vehicleDao.updateById(id, { images });
+  const updated = await saveListing(existing, { images }, actor);
   return toStaffVehicle(updated);
 };
 
@@ -261,7 +309,7 @@ export const addImagesByUrl = async (
   }));
 
   const images = [...current.map((img: any) => ({ ...img })), ...added];
-  const updated = await vehicleDao.updateById(id, { images });
+  const updated = await saveListing(existing, { images }, actor);
   return toStaffVehicle(updated);
 };
 
@@ -278,7 +326,7 @@ export const removeImage = async (id: string, imageId: string, actor: StaffActor
   if (images.length && !images.some((img: any) => img.isPrimary)) {
     images[0].isPrimary = true;
   }
-  const updated = await vehicleDao.updateById(id, { images });
+  const updated = await saveListing(existing, { images }, actor);
 
   // best-effort storage cleanup
   try {
@@ -297,7 +345,7 @@ export const removeImage = async (id: string, imageId: string, actor: StaffActor
 export const getPublicBySlug = async (slug: string, opts: { incrementView?: boolean } = {}) => {
   const vehicle = await vehicleDao.findBySlug(slug);
   if (!vehicle) throw new AppError('Vehicle not found.', 404);
-  if (vehicle.status !== 'ACTIVE' && vehicle.status !== 'RESERVED' && vehicle.status !== 'SOLD') {
+  if (vehicle.deletedAt || !PUBLIC_VEHICLE_STATUSES.includes(vehicle.status)) {
     throw new AppError('Vehicle not found.', 404);
   }
   if (opts.incrementView) {
@@ -308,7 +356,7 @@ export const getPublicBySlug = async (slug: string, opts: { incrementView?: bool
 
 export const getPublicById = async (id: string) => {
   const vehicle = await vehicleDao.findById(id);
-  if (!vehicle || vehicle.deletedAt) throw new AppError('Vehicle not found.', 404);
+  if (!vehicle || vehicle.deletedAt || !PUBLIC_VEHICLE_STATUSES.includes(vehicle.status)) throw new AppError('Vehicle not found.', 404);
   return toPublicVehicle(vehicle);
 };
 
@@ -321,7 +369,7 @@ export const getStaffById = async (id: string, actor: StaffActor) => {
 
 export const getSimilar = async (id: string, limit = 6) => {
   const vehicle = await vehicleDao.findById(id);
-  if (!vehicle) throw new AppError('Vehicle not found.', 404);
+  if (!vehicle || vehicle.deletedAt || !PUBLIC_VEHICLE_STATUSES.includes(vehicle.status)) throw new AppError('Vehicle not found.', 404);
   const similar = await vehicleDao.findSimilar(vehicle, limit);
   return similar.map(toVehicleCard);
 };
@@ -334,6 +382,7 @@ const buildFilter = (query: Record<string, any>, publicOnly: boolean): Record<st
   const f: Record<string, any> = { deletedAt: null };
 
   if (publicOnly) {
+    if (query.status && !PUBLIC_VEHICLE_STATUSES.includes(query.status)) throw new AppError('Invalid public status.', 400);
     f.status = query.status ? query.status : { $in: ['ACTIVE', 'RESERVED'] };
   } else if (query.status) {
     f.status = query.status;
@@ -399,7 +448,7 @@ export const listAdminVehicles = async (
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || 20;
   const filter = buildFilter(query, false);
-  if (query.includeDeleted) delete filter.deletedAt;
+  if (actor.role === 'ADMIN' && query.includeDeleted) delete filter.deletedAt;
   else filter.deletedAt = null;
   if (actor.role !== 'ADMIN') filter.createdBy = actor.id;
 
@@ -440,6 +489,10 @@ export const getFiltersMeta = async () => {
   return { categories, usageTypes, fuelTypes, transmissions, brands, states, cities, subCategories };
 };
 
+export const mineVehicles = async (actor: StaffActor, query: Record<string, any> = {}) => {
+  return listAdminVehicles(query, actor);
+};
+
 export default {
   createVehicle,
   updateVehicle,
@@ -452,6 +505,7 @@ export default {
   getPublicById,
   getStaffById,
   getSimilar,
+  mineVehicles,
   listVehicles,
   listAdminVehicles,
   getFeatured,

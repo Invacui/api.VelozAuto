@@ -7,6 +7,7 @@
 
 import { Router } from 'express';
 import authRoutes from './auth.routes';
+import userRoutes from './user.routes';
 import vehicleRoutes from './vehicle.routes';
 import buyRequestRoutes from './buyRequest.routes';
 import sellRequestRoutes from './sellRequest.routes';
@@ -22,6 +23,7 @@ import challanRoutes from './challan.routes';
 const router = Router();
 
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 router.use('/vehicles', vehicleRoutes);
 router.use('/buy-requests', buyRequestRoutes);
 router.use('/sell-requests', sellRequestRoutes);

@@ -57,8 +57,13 @@ export const adminGetById = asyncHandler(async (req: AuthenticatedRequest, res: 
   successResponse(res, vehicle, 'Vehicle fetched');
 });
 
+export const mine = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const { data, totalItems, page, limit } = await vehicleService.mineVehicles(req.user!, req.query);
+  successResponse(res, data, 'Vehicles fetched', 200, buildPagination(page, limit, totalItems));
+});
+
 export const create = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const vehicle = await vehicleService.createVehicle(req.body, req.user!.id);
+  const vehicle = await vehicleService.createVehicle(req.body, req.user!);
   createdResponse(res, vehicle, 'Vehicle created successfully');
 });
 
@@ -103,6 +108,7 @@ export default {
   getSimilar,
   adminList,
   adminGetById,
+  mine,
   create,
   update,
   updateStatus,
