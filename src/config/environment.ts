@@ -123,7 +123,7 @@ class EnvironmentConfig {
   public getCars24Config() {
     return {
       baseUrl: process.env.CARS24_BASE_URL || 'https://vehicle.cars24.team',
-      xBasicA: process.env.CARS24_X_BASIC_A || '',
+      xBasicA: 'Basic YzJiX2Zyb250ZW5kOko1SXRmQTk2bTJfY3lRVk00dEtOSnBYaFJ0c0NtY1h1',
       originSource: process.env.CARS24_ORIGIN_SOURCE || 'c2b-website',
       yearMonth: process.env.CARS24_YEAR_MONTH || '',
       timeoutMs: parseInt(process.env.CARS24_TIMEOUT_MS || '8000', 10),
